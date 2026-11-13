@@ -1,5 +1,5 @@
 {
-	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which gibberish syllables (chhotu / ira) and 'babble_pitch'; the rest is for Settings > Read lines aloud (text-to-speech): 'prefer' lists macOS voice names to try in order, pitch 0..2, rate 0.1..10. tools = the Diary's tool pages. memories = the 8 Yaadein in pickup order; doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
+	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which gibberish syllables (chhotu / ira) and 'babble_pitch'; the rest is for spoken lines (text-to-speech): 'india' = English (India) voice names to try first ('any_india' = any en-IN voice is fine), 'prefer' = other English voices to try next, pitch 0..2, rate 0.1..10. tools = the Diary's tool pages. memories = the 8 Yaadein in pickup order; doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
 
 	"speakers": {
 		"Ira": "#2f7f74",
@@ -7,8 +7,8 @@
 	},
 
 	"voices": {
-		"Ira": { "babble": "ira", "babble_pitch": 1.0, "prefer": ["Tara", "Veena", "Samantha", "Karen"], "pitch": 1.05, "rate": 1.0 },
-		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "prefer": ["Flo (English (US))", "Flo", "Junior", "Kathy"], "pitch": 1.7, "rate": 1.3 }
+		"Ira": { "babble": "ira", "babble_pitch": 1.0, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "any_india": false, "prefer": ["Samantha", "Karen", "Moira", "Tessa"], "pitch": 1.08, "rate": 0.95 },
+		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "india": ["Rishi", "Aman", "Isha", "Veena"], "any_india": true, "prefer": ["Flo", "Junior", "Kathy"], "pitch": 1.75, "rate": 1.2 }
 	},
 
 	"conversations": {

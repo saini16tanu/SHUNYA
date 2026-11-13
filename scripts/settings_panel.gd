@@ -12,7 +12,8 @@ var _paused_by_me: bool = false
 var _sliders: Dictionary = {}  ## name -> HSlider
 var _values: Dictionary = {}  ## name -> Label showing the value
 var _rows: VBoxContainer
-var _read_aloud: CheckButton
+var _style: OptionButton
+var _tip: Label
 var _mute: CheckButton
 
 
@@ -60,10 +61,27 @@ func _ready() -> void:
 	_slider("voices", "Character voices", 0.0, 1.0, func(v: float) -> void: Sound.set_voice_volume(v))
 	_slider("ira_pitch", "Ira voice pitch", 0.6, 1.6, func(v: float) -> void: Sound.set_voice_pitch("Ira", v), true)
 	_slider("chhotu_pitch", "Chhotu voice pitch", 0.6, 1.6, func(v: float) -> void: Sound.set_voice_pitch("Chhotu", v), true)
-	_read_aloud = CheckButton.new()
-	_read_aloud.text = "Read lines aloud (computer voice)"
-	_read_aloud.toggled.connect(func(on: bool) -> void: Sound.set_read_aloud(on))
-	_rows.add_child(_read_aloud)
+	var style_row: HBoxContainer = HBoxContainer.new()
+	style_row.add_theme_constant_override("separation", 14)
+	var style_label: Label = Label.new()
+	style_label.text = "Voice style"
+	style_label.custom_minimum_size = Vector2(200, 0)
+	style_label.add_theme_font_size_override("font_size", 19)
+	_style = OptionButton.new()
+	_style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for item: String in ["Spoken", "Gibberish", "Off"]:
+		_style.add_item(item)
+	_style.item_selected.connect(func(i: int) -> void: Sound.set_voice_style(SoundSystem.VOICE_STYLES[i]))
+	style_row.add_child(style_label)
+	style_row.add_child(_style)
+	_rows.add_child(style_row)
+	_tip = Label.new()
+	_tip.text = "Tip: for an Indian accent, download an English (India) voice in macOS Settings > Accessibility > Spoken Content > System voice > Manage Voices."
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.custom_minimum_size = Vector2(480, 0)
+	_tip.add_theme_color_override("font_color", PURPLE)
+	_tip.add_theme_font_size_override("font_size", 15)
+	_rows.add_child(_tip)
 	_mute = CheckButton.new()
 	_mute.text = "Mute everything (M)"
 	_mute.toggled.connect(func(on: bool) -> void: Sound.set_muted(on))
@@ -156,5 +174,6 @@ func _read_settings() -> void:
 	for key: String in now:
 		(_sliders[key] as HSlider).set_value_no_signal(now[key])
 		(_values[key] as Label).text = _value_text(float(now[key]), key.ends_with("pitch"))
-	_read_aloud.set_pressed_no_signal(Sound.read_aloud)
+	_style.select(maxi(SoundSystem.VOICE_STYLES.find(Sound.voice_style), 0))
+	_tip.visible = Voice.needs_india_voice_tip() and Sound.voice_style == "spoken"
 	_mute.set_pressed_no_signal(Sound.muted)

@@ -282,14 +282,14 @@ func _test_sounds_load() -> void:
 
 
 func _test_tts_fallback() -> void:
-	print("- voices: gibberish babble by default; read-aloud (TTS) is an option that falls back")
+	print("- voice styles: Spoken by default (falls back to gibberish without TTS), Gibberish, Off")
 	var fresh: SoundSystem = SoundSystem.new()
-	check(not fresh.read_aloud, "'Read lines aloud' is off by default")
+	check(fresh.voice_style == "spoken", "spoken lines are on by default")
 	fresh.free()
-	var saved: bool = Sound.read_aloud
-	Sound.read_aloud = true
+	var saved: String = Sound.voice_style
+	Sound.voice_style = "spoken"
 	Voice.force_unavailable = true
-	check(not Voice.is_enabled(), "no TTS on this machine: read-aloud reports off")
+	check(not Voice.is_enabled() and Voice.babbles(), "no TTS on this machine: spoken falls back to gibberish")
 	check(not Voice.speak("Chhotu", "Hello didi!"), "speak() says it did not speak")
 	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
 	add_child(box)
@@ -300,9 +300,15 @@ func _test_tts_fallback() -> void:
 	check(box.syllables_played == 4, "one syllable per word (%d of 4)" % box.syllables_played)
 	check(Sound.play_syllable("chhotu", "didi") == "voice_chhotu_i", "Chhotu's 'didi' uses his 'i' syllable")
 	check(Sound.play_syllable("ira", "Chalo") == "voice_ira_a", "Ira's 'Chalo' uses her 'a' syllable")
-	box.queue_free()
+	Sound.voice_style = "off"
+	box.start(lines)
+	await _frames(40)
+	check(box.voice_mode() == "off" and box.syllables_played == 0, "voice style Off: silent text")
+	Sound.voice_style = "gibberish"
 	Voice.force_unavailable = false
-	Sound.read_aloud = saved
+	check(not Voice.is_enabled() and Voice.babbles(), "voice style Gibberish never uses TTS")
+	box.queue_free()
+	Sound.voice_style = saved
 	await _settle()
 
 
@@ -313,15 +319,15 @@ func _test_settings_save_load() -> void:
 	Sound.set_music_volume(0.25)
 	Sound.set_sfx_volume(0.35)
 	Sound.set_voice_volume(0.45)
-	Sound.set_read_aloud(true)
+	Sound.set_voice_style("gibberish")
 	check(FileAccess.file_exists(Sound.settings_path), "a change writes the file at once")
 	Sound.music_volume = 1.0
 	Sound.sfx_volume = 1.0
 	Sound.voice_volume = 1.0
-	Sound.read_aloud = false
+	Sound.voice_style = "spoken"
 	Sound.load_settings()
 	check(is_equal_approx(Sound.music_volume, 0.25) and is_equal_approx(Sound.sfx_volume, 0.35), "music and effects come back")
-	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.read_aloud, "voice volume and read-aloud come back")
+	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.voice_style == "gibberish", "voice volume and voice style come back")
 	var bus: int = AudioServer.get_bus_index("Music")
 	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bus)), 0.25), "...and are applied to the Music bus")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))

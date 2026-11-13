@@ -7,8 +7,8 @@ extends Node
 ## the "Music" bus, cross-fading when a new track starts - so it fades smoothly from one scene into
 ## the next (this node lives across scene changes).
 ##
-## Settings (master, music, effects and voice volume, Ira's and Chhotu's voice pitch, "read lines
-## aloud" TTS, mute) are saved to user://settings.cfg on every change and loaded at start. The
+## Settings (master, music, effects and voice volume, Ira's and Chhotu's voice pitch, voice style
+## spoken / gibberish / off, mute) are saved to user://settings.cfg on every change and loaded at start. The
 ## speaker button (autoload TopBar) or M mutes and unmutes, everywhere, even in menus.
 
 signal settings_changed
@@ -32,7 +32,9 @@ var master_volume: float = 1.0  ## 0..1, everything
 var music_volume: float = 0.7  ## 0..1
 var sfx_volume: float = 0.9  ## 0..1
 var voice_volume: float = 0.8  ## 0..1: the gibberish voices and "read lines aloud"
-var read_aloud: bool = false  ## text-to-speech for dialogue (off by default: it sounds robotic)
+## How characters talk: "spoken" (text-to-speech, Indian-English voices when installed),
+## "gibberish" (cute synthesized syllables) or "off".
+var voice_style: String = "spoken"
 var muted: bool = false
 var voice_pitch: Dictionary = {"Ira": 1.0, "Chhotu": 1.0}  ## 0.6..1.6, per character
 var settings_path: String = DEFAULT_SETTINGS_PATH  ## tests point this at a scratch file
@@ -183,9 +185,13 @@ func set_voice_volume(value: float) -> void:
 	_apply()
 
 
-func set_read_aloud(on: bool) -> void:
-	read_aloud = on
-	_apply()
+const VOICE_STYLES: Array[String] = ["spoken", "gibberish", "off"]
+
+
+func set_voice_style(style: String) -> void:
+	if style in VOICE_STYLES:
+		voice_style = style
+		_apply()
 
 
 func set_muted(on: bool) -> void:
@@ -211,7 +217,9 @@ func load_settings() -> void:
 		music_volume = float(config.get_value("audio", "music", music_volume))
 		sfx_volume = float(config.get_value("audio", "sfx", sfx_volume))
 		voice_volume = float(config.get_value("audio", "voice_volume", voice_volume))
-		read_aloud = bool(config.get_value("audio", "read_aloud", read_aloud))
+		voice_style = str(config.get_value("audio", "voice_style", voice_style))
+		if not voice_style in VOICE_STYLES:
+			voice_style = "spoken"
 		muted = bool(config.get_value("audio", "muted", muted))
 		for speaker: String in voice_pitch.keys():
 			voice_pitch[speaker] = float(config.get_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker]))
@@ -224,7 +232,7 @@ func save_settings() -> Error:
 	config.set_value("audio", "music", music_volume)
 	config.set_value("audio", "sfx", sfx_volume)
 	config.set_value("audio", "voice_volume", voice_volume)
-	config.set_value("audio", "read_aloud", read_aloud)
+	config.set_value("audio", "voice_style", voice_style)
 	config.set_value("audio", "muted", muted)
 	for speaker: String in voice_pitch.keys():
 		config.set_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker])

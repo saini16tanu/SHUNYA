@@ -90,9 +90,11 @@ func stop() -> void:
 	_close()
 
 
-## "voice" when the current line is read aloud by TTS, "babble" when it babbles word by word.
+## "voice" when the current line is spoken by TTS, "babble" when it babbles word by word, "off".
 func voice_mode() -> String:
-	return "voice" if _spoken else "babble"
+	if _spoken:
+		return "voice"
+	return "babble" if Voice.babbles() else "off"
 
 
 func _next_line() -> void:
@@ -154,7 +156,7 @@ func _process(delta: float) -> void:
 
 ## Babble: when the typing reaches the first letter of a word, that word "says" one syllable.
 func _babble_words(before: int) -> void:
-	if _spoken:
+	if _spoken or not Voice.babbles():
 		return
 	var text: String = _text.text
 	for i: int in range(maxi(before, 0), mini(_text.visible_characters, text.length())):
