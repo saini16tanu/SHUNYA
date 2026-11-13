@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_teleport_on_x_only()
 	await _test_jump_forgiveness()
 	await _test_level_gap()
+	await _test_world_dressing()
 	await _test_fall_respawn()
 	await _test_ink_identity()
 	await _test_teleport_lock()
@@ -544,6 +545,45 @@ func _test_level_gap() -> void:
 		level.queue_free()
 		await _settle()
 	DimensionManager.reset()
+
+
+func _test_world_dressing() -> void:
+	print("- Chapter 1 world: the neighbourhood is built, gameplay colliders stay, landings have juice")
+	DimensionManager.reset()
+	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+	add_child(level)
+	await _settle()
+	level.call("skip_intro")
+	var hood: Neighbourhood = level.get_node("Neighbourhood") as Neighbourhood
+	check(hood.get_child_count() > 40 and hood.swing_count() >= 10, "%d props, %d swaying (kites, clothes, bell)" % [hood.get_child_count(), hood.swing_count()])
+	var tank: PaperBlock = level.get_node("StepHigh") as PaperBlock
+	check(not tank.show_box and tank.get_child_count() > 3, "StepHigh is now a round water tank...")
+	var shape_count: int = 0
+	for child: Node in tank.get_children():
+		shape_count += 1 if child is CollisionShape3D else 0
+	check(shape_count == 1, "...and still has its collider")
+	var ira: Ira = level.get_node("Ira") as Ira
+	var rig: CameraRig = level.get_node("CameraRig") as CameraRig
+	ira.set_physics_process(false)
+	ira.global_position = Vector3(0, 0, 9.6)  # a long jump from here lands on the same roof
+	await _settle()
+	for i: int in 25:
+		ira.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	ira.move_with_input(Vector2(0, 1), true, 1.0 / 60.0, true)
+	var puffs: int = 0
+	for i: int in 90:
+		await get_tree().physics_frame
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		if ira.is_on_floor():
+			break
+	for child: Node in level.get_children():
+		puffs += 1 if child is DustPuff else 0
+	check(puffs >= 1, "landing makes a dust puff")
+	check(rig.is_shaking(), "a long-jump landing shakes the camera a little")
+	DimensionManager.reset()
+	level.queue_free()
+	await _settle()
 
 
 func _test_fall_respawn() -> void:

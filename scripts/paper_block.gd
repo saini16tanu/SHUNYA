@@ -19,6 +19,12 @@ const INK_WIDTH: float = 0.03
 		paper_color = value
 		if is_node_ready():
 			_rebuild()
+## Off = an invisible collider (a prop drawn on top shows what it is, e.g. a round water tank).
+@export var show_box: bool = true:
+	set(value):
+		show_box = value
+		if is_node_ready():
+			_rebuild()
 
 # Made in code and never saved into the scene (no owner), so the .tscn stays small.
 var _mesh: MeshInstance3D
@@ -48,6 +54,8 @@ func _rebuild() -> void:
 	hull.size = size + Vector3.ONE * INK_WIDTH * 2.0
 	_hull.mesh = hull
 	_hull.material_override = INK_HULL
+	_mesh.visible = show_box
+	_hull.visible = show_box
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = size
 	_shape.shape = shape

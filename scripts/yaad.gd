@@ -42,12 +42,13 @@ func _ready() -> void:
 	add_child(halo)  # not on the pivot: the halo does not spin
 	_time = position.x + position.z  # pages bob out of step with each other
 	body_entered.connect(_on_body_entered)
+	_pivot.add_child(_make_trail())
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_pivot.rotation.y += spin_speed * delta
-	_pivot.position.y = 0.08 * sin(_time * 2.0)
+	_pivot.position = Vector3(0.18 * cos(_time * 1.3), 0.1 * sin(_time * 2.0), 0.18 * sin(_time * 1.3))  # floats in a little loop
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -83,6 +84,33 @@ func _add_mesh(box: BoxMesh, size: Vector3, at: Vector3, material: Material) -> 
 	mesh_instance.position = at
 	_pivot.add_child(mesh_instance)
 	return mesh_instance
+
+
+## A soft trail of warm glow specks left behind as the page floats round (world space).
+func _make_trail() -> CPUParticles3D:
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.vertex_color_use_as_albedo = true
+	var speck: QuadMesh = QuadMesh.new()
+	speck.size = Vector2(0.12, 0.12)
+	speck.material = glow
+	var fade: Gradient = Gradient.new()
+	fade.colors = PackedColorArray([Color(1.0, 0.8, 0.45, 0.8), Color(1.0, 0.7, 0.4, 0.0)])
+	var trail: CPUParticles3D = CPUParticles3D.new()
+	trail.mesh = speck
+	trail.amount = 14
+	trail.lifetime = 0.8
+	trail.local_coords = false
+	trail.gravity = Vector3(0, 0.15, 0)
+	trail.initial_velocity_min = 0.0
+	trail.initial_velocity_max = 0.05
+	trail.scale_amount_min = 0.5
+	trail.scale_amount_max = 1.0
+	trail.color_ramp = fade
+	return trail
 
 
 static func _lines_material() -> StandardMaterial3D:

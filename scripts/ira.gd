@@ -164,11 +164,16 @@ func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool =
 	_hold_depth()
 	var on_floor: bool = is_on_floor()
 	if on_floor and not _was_on_floor and started.is_empty():
+		var landed_from_long: bool = _long_jumping
 		_long_jumping = false
 		if falling_speed > 4.0:
 			Sound.play("land", randf_range(0.9, 1.1), linear_to_db(clampf(falling_speed / 12.0, 0.3, 1.0)))
 		if _look != null:
 			_look.on_land(clampf(falling_speed / 12.0, 0.2, 1.0))
+		if falling_speed > 3.0 and is_inside_tree():
+			DustPuff.spawn(get_parent(), global_position, clampf(falling_speed / 12.0, 0.2, 1.0))
+		if landed_from_long and camera_rig != null:
+			camera_rig.shake(0.12, 0.25)  # a long jump lands with a little thump
 	_was_on_floor = on_floor
 	if _look != null:
 		_look.set_motion(Vector2(velocity.x, velocity.z).length(), on_floor, velocity.y)

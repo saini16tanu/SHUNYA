@@ -11,13 +11,25 @@
 [ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="10_card"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="11_pause"]
 [ext_resource type="Script" path="res://scripts/wormhole.gd" id="12_wormhole"]
+[ext_resource type="Script" path="res://scripts/neighbourhood.gd" id="13_hood"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 
+[sub_resource type="ProceduralSkyMaterial" id="Sky_dusk"]
+sky_top_color = Color(0.3, 0.24, 0.48, 1)
+sky_horizon_color = Color(0.98, 0.62, 0.48, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.22, 0.17, 0.26, 1)
+ground_horizon_color = Color(0.95, 0.6, 0.5, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("Sky_dusk")
+
 [sub_resource type="Environment" id="Environment_paper"]
-background_mode = 1
-background_color = Color(0.94, 0.9, 0.82, 1)
+background_mode = 2
+sky = SubResource("Sky_main")
 ambient_light_source = 2
-ambient_light_color = Color(0.95, 0.89, 0.82, 1)
+ambient_light_color = Color(0.95, 0.8, 0.78, 1)
 ambient_light_energy = 0.6
 
 [node name="Ghar" type="Node3D"]
@@ -27,9 +39,9 @@ script = ExtResource("1_level")
 environment = SubResource("Environment_paper")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.95, 0.6, 0)
-light_color = Color(1, 0.96, 0.88, 1)
-light_energy = 1.1
+rotation = Vector3(-0.55, -0.75, 0)
+light_color = Color(1, 0.72, 0.5, 1)
+light_energy = 1.05
 shadow_enabled = true
 shadow_blur = 2.0
 directional_shadow_mode = 1
@@ -90,6 +102,9 @@ position = Vector3(4.9, 1.2, -1)
 script = ExtResource("2_block")
 size = Vector3(1.4, 2.4, 1.4)
 paper_color = Color(0.6, 0.7, 0.88, 1)
+
+[node name="Neighbourhood" type="Node3D" parent="."]
+script = ExtResource("13_hood")
 
 [node name="Yaadein" type="Node3D" parent="."]
 

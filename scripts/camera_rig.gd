@@ -35,6 +35,9 @@ const PITCH_FLAT: float = -3.0
 var yaw: float = 0.0  ## 3D view direction (Q/E)
 var side_yaw: float = 0.0  ## 2D view direction: `yaw` snapped to the nearest world axis
 var flat_blend: float = 0.0  ## 0 = 3D view, 1 = 2D side view
+var _shake_left: float = 0.0
+var _shake_time: float = 0.0
+var _shake_size: float = 0.0
 var arm_length: float = 0.0  ## how far behind Ira the camera may be right now (3D), smoothed
 var _focus: Vector3 = Vector3.ZERO
 var _first_physics_frame: int = 0
@@ -46,6 +49,7 @@ var _first_physics_frame: int = 0
 func _ready() -> void:
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
 	spring_arm.spring_length = distance
+	spring_arm.collision_mask = 1 | Neighbourhood.CAMERA_ONLY_LAYER  # also trees and house walls
 	arm_length = distance
 	_first_physics_frame = Engine.get_physics_frames() + 2  # the arm has measured by then
 	var body: CollisionObject3D = target as CollisionObject3D
@@ -74,6 +78,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		drag(motion.relative)
 
 
+## A short shake (a hard landing): `size` metres at first, gone after `seconds`.
+func shake(size: float, seconds: float) -> void:
+	_shake_size = size
+	_shake_time = seconds
+	_shake_left = seconds
+
+
+func is_shaking() -> bool:
+	return _shake_left > 0.0
+
+
 ## A left-mouse drag of `pixels`: sideways turns round Ira, up/down tilts.
 func drag(pixels: Vector2) -> void:
 	yaw -= pixels.x * mouse_turn
@@ -89,6 +104,10 @@ func _process(delta: float) -> void:
 		_focus = _focus.lerp(_target_point(), 1.0 - pow(2.0, -delta / follow_half_life))
 	_update_arm_length(delta)
 	_apply_pose()
+	if _shake_left > 0.0:
+		_shake_left = maxf(_shake_left - delta, 0.0)
+		var strength: float = _shake_size * _shake_left / _shake_time
+		camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * strength
 
 
 ## Snap in when something blocks the view, ease back out when it is gone.
