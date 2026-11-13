@@ -7,7 +7,7 @@ extends Node
 
 signal changed
 
-const ALL_TOOLS: Array[String] = ["keede", "aayam", "kaal"]
+const ALL_TOOLS: Array[String] = ["keede", "aayam", "poster", "kaal"]
 
 var heard: Array[Dictionary] = []
 var tools: Array[String] = []

@@ -80,6 +80,48 @@ func _draw() -> void:
 			draw_circle(c + Vector2(-10, 12), 9, WARM)  # a sun...
 			draw_line(c + Vector2(-25, 38), c + Vector2(25, 30), LEAF, 3.0)  # ...and grass
 			draw_circle(c + Vector2(0, -8), 5, ROSE)  # magnet
+		"laugh":  # a friend laughing out loud
+			draw_circle(c + Vector2(-20, 0), 46, WARM)
+			_ring(c + Vector2(-20, 0), 46)
+			draw_arc(c + Vector2(-38, -10), 8, PI, TAU, 8, INK, LINE)  # happy closed eyes
+			draw_arc(c + Vector2(-2, -10), 8, PI, TAU, 8, INK, LINE)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 12), c + Vector2(4, 12), c + Vector2(-20, 34)]), ROSE)
+			_text(c + Vector2(34, -30), "HA HA")
+			_text(c + Vector2(44, 0), "ha!")
+		"snack":  # golgappe on a leaf plate
+			_ellipse(c + Vector2(0, 30), Vector2(85, 22), LEAF)
+			for k: int in 4:
+				var p: Vector2 = c + Vector2(-48 + k * 32, 12)
+				draw_circle(p, 16, WARM)
+				_ring(p, 16)
+				draw_circle(p + Vector2(0, -4), 5, Color(0.6, 0.4, 0.25))  # the hole for the pani
+			_text(c + Vector2(-30, -40), "Rs 2")
+		"home":  # a tiny house next to the railway line
+			draw_rect(Rect2(c + Vector2(-70, -20), Vector2(70, 55)), ROSE)
+			draw_rect(Rect2(c + Vector2(-70, -20), Vector2(70, 55)), INK, false, LINE)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-78, -20), c + Vector2(-35, -55), c + Vector2(8, -20)]), WARM)
+			draw_polyline(PackedVector2Array([c + Vector2(-78, -20), c + Vector2(-35, -55), c + Vector2(8, -20)]), INK, LINE)
+			draw_rect(Rect2(c + Vector2(-45, 5), Vector2(20, 30)), INK, false, 2.0)
+			draw_line(c + Vector2(-100, 50), c + Vector2(110, 50), INK, LINE)  # rails
+			draw_line(c + Vector2(-100, 62), c + Vector2(110, 62), INK, LINE)
+			for k: int in 8:
+				draw_line(c + Vector2(-95 + k * 28, 46), c + Vector2(-95 + k * 28, 66), INK, 2.0)
+		"lost_game":  # a game screen saying GAME OVER, and a tear
+			draw_rect(Rect2(c + Vector2(-80, -50), Vector2(130, 85)), Color(0.25, 0.22, 0.3))
+			draw_rect(Rect2(c + Vector2(-80, -50), Vector2(130, 85)), INK, false, LINE)
+			_text(c + Vector2(-66, -5), "GAME OVER")
+			draw_rect(Rect2(c + Vector2(-30, 35), Vector2(30, 15)), INK)  # stand
+			draw_colored_polygon(PackedVector2Array([c + Vector2(85, -20), c + Vector2(76, 5), c + Vector2(94, 5)]), SKY)  # a tear
+			draw_circle(c + Vector2(85, 8), 9, SKY)
+		"phone":  # a phone ringing: "Maa calling"
+			draw_rect(Rect2(c + Vector2(-35, -60), Vector2(70, 120)), Color(0.25, 0.22, 0.3))
+			draw_rect(Rect2(c + Vector2(-35, -60), Vector2(70, 120)), INK, false, LINE)
+			draw_rect(Rect2(c + Vector2(-27, -48), Vector2(54, 85)), SKY)
+			_text(c + Vector2(-24, -20), "Maa")
+			draw_circle(c + Vector2(-12, 22), 9, LEAF)
+			draw_circle(c + Vector2(12, 22), 9, ROSE)
+			for k: int in 3:  # ring ring
+				draw_arc(c + Vector2(40, -40), 10 + k * 10, -1.2, 0.2, 8, INK, 2.0)
 		_:  # "stars"
 			draw_circle(c + Vector2(70, -40), 22, WARM)
 			draw_circle(c + Vector2(80, -48), 19, Color(0.98, 0.95, 0.88))  # crescent moon

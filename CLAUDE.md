@@ -85,10 +85,18 @@ emission, not extra lights.
 
 ## Story flow and rules
 
-Title (`scenes/title.tscn`, main scene) -> Ira's room (`ghar_room`: opening scene; teach by doing:
-walk, Tez-Keeda over the torn floor, jump on the bed; then the mirror opens) -> outdoor level
-`ghar` ("Ghar ke Bahar": Aayam Chakra lesson on the 2D shelf, long-jump gap, TASK find 8 Yaadein,
-Gehra-Keeda) -> "Chapter 1 complete" card -> title.
+Title (`scenes/title.tscn`, main scene: Continue / New Game) -> Ira's room (`ghar_room`: opening
+scene; teach by doing: walk, Tez-Keeda over the torn floor, jump on the bed; then the mirror
+opens) -> `ghar` ("Ghar ke Bahar": a dusk neighbourhood of rooftops; Aayam Chakra lesson on the
+2D tank-on-stand, long-jump gap, TASK find 8 Yaadein, Gehra-Keeda) -> "Chapter 1 complete" ->
+`tunnel` (ink-thread ride, skippable) -> `chamak_nagar` (Chapter 2: neon city; Poster Walk
+puzzles: bridge, climb, blinking ledges; Vismriti blobs; TASK find Champion Ira's 5 Yaadein; meet
+her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> title.
+
+- Progress (level, chapter, Yaadein found per level, powers like poster_walk) is saved in
+  user://save.cfg by autoload `SaveGame`; tests use a scratch file.
+- Poster Walk: in 2D facing a `Poster`, W steps in; only the poster's painted ledges are solid
+  (physics layer 4, value 8); C pops out. Physics layer 3 (value 4) is camera-only (trees, houses).
 
 - All words live in `data/dialogue.json`: conversations, memories, hints, voices, tools. Every
   line under 12 words, at most 3 lines per conversation (a test checks).
@@ -134,4 +142,11 @@ Gehra-Keeda) -> "Chapter 1 complete" card -> title.
 | `scripts/dev_tools.gd` | autoload `DevTools`: command-line dev helpers |
 | `scripts/paper_block.gd` | `PaperBlock`: a paper box with ink outline and collider (floors, platforms, walls, furniture) |
 | `art/` | shared materials, shaders, `sfx/`, `music/` |
+| `scenes/levels/tunnel.tscn`, `scripts/tunnel_ride.gd` | the Gehra-Keeda ink-thread tunnel ride |
+| `scenes/levels/chamak_nagar.tscn`, `scripts/chamak_nagar.gd` | Chapter 2 level |
+| `scripts/poster.gd`, `scripts/vismriti_blob.gd`, `scripts/neon_city.gd` | `Poster` (Poster Walk), `VismritiBlob`, neon dressing |
+| `scripts/neighbourhood.gd`, `scripts/paper_props.gd` | Chapter 1 dusk dressing; `PaperProps` shape kit (shared materials) |
+| `scripts/save_game.gd` | autoload `SaveGame` (`SaveSystem`): user://save.cfg |
+| `scripts/top_bar.gd`, `scripts/settings_panel.gd` | autoloads `TopBar` (gear/book/speaker buttons) and `SettingsPanel` |
+| `art/reference/` | concept art (put `ira_concept.png` here) |
 | `tests/test_runner.tscn` | headless tests, no addons |

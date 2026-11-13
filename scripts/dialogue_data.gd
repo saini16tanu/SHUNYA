@@ -59,9 +59,10 @@ static func voice_settings(speaker: String) -> Dictionary:
 	return settings if settings is Dictionary else {}
 
 
-## The memory for the n-th Yaad picked up: {"text": String, "doodle": String}.
-static func memory(index: int) -> Dictionary:
-	var all: Array = data().get("memories", [])
+## The memory for the n-th Yaad picked up: {"text": String, "doodle": String}. `list` is
+## "memories" (Chapter 1) or "memories_chamak" (Chapter 2).
+static func memory(index: int, list: String = "memories") -> Dictionary:
+	var all: Array = data().get(list, [])
 	if all.is_empty():
 		return {"text": "", "doodle": ""}
 	var item: Variant = all[clampi(index, 0, all.size() - 1)]
@@ -70,8 +71,8 @@ static func memory(index: int) -> Dictionary:
 	return {"text": str(item.get("text", "")), "doodle": str(item.get("doodle", ""))}
 
 
-static func memory_count() -> int:
-	return (data().get("memories", []) as Array).size()
+static func memory_count(list: String = "memories") -> int:
+	return (data().get(list, []) as Array).size()
 
 
 ## Every conversation id in the file.

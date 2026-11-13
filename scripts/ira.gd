@@ -17,6 +17,7 @@ extends CharacterBody3D
 
 signal teleported(from: Vector3, to: Vector3)
 signal respawned
+signal poster_changed(inside: bool)
 
 const BURST: PackedScene = preload("res://scenes/teleport_burst.tscn")
 const TELEPORT_STEP: float = 0.05  ## metres between the free-space checks of one teleport
@@ -28,6 +29,8 @@ const SAFE_EVERY: float = 0.25  ## seconds between "last safe spot" checks
 const SAFE_MARGIN: float = 0.45  ## a safe spot has ground this far round it on every side
 const FALL_BELOW_SAFE: float = 6.0  ## this far under the last safe spot = fell off the world
 const SHADOW_MATERIAL: Material = preload("res://art/landing_shadow.tres")
+const POSTER_EXIT_OUT: float = 1.6  ## popping out of a poster puts her this far in front of it
+const SAFE_SECONDS_AFTER_HIT: float = 1.4
 const STEP_EVERY: float = 0.6  ## metres between footsteps
 
 @export var camera_rig: CameraRig  ## gives "forward" for movement; empty in tests (= looking along -Z)
@@ -67,6 +70,9 @@ var _buffered_long: bool = false
 var _safe_position: Vector3 = Vector3.ZERO
 var _safe_timer: float = 0.0
 var _shadow: MeshInstance3D
+var _poster: Poster
+var _mask_outside_poster: int = 1
+var _invulnerable_left: float = 0.0
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _flattener: Node3D = $Flattener
@@ -110,6 +116,74 @@ func _physics_process(delta: float) -> void:
 
 func tick_timers(delta: float) -> void:
 	teleport_cooldown_left = maxf(teleport_cooldown_left - delta, 0.0)
+	if _invulnerable_left > 0.0:
+		_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
+		_visual.visible = _invulnerable_left <= 0.0 or fmod(_invulnerable_left, 0.2) > 0.08  # blink
+
+
+# ---- Poster Walk (Chamak Nagar) ------------------------------------------------------------------
+
+func in_poster() -> bool:
+	return _poster != null
+
+
+func current_poster() -> Poster:
+	return _poster
+
+
+## In 2D, facing the poster: step INTO it. She becomes part of the poster's surface and only its
+## painted ledges are solid for her (Poster.POSTER_LAYER). False when that is not possible.
+func enter_poster(poster: Poster) -> bool:
+	if _poster != null or poster == null or not DimensionManager.is_flat():
+		return false
+	if absf(_depth_axis.dot(poster.normal())) < 0.9:
+		return false  # the side view must look straight at the poster
+	_poster = poster
+	_mask_outside_poster = collision_mask
+	collision_mask = Poster.POSTER_LAYER
+	var here: Vector3 = global_position
+	here.z = poster.surface_z()
+	global_position = here
+	_depth_value = global_position.dot(_depth_axis)
+	velocity = Vector3.ZERO
+	Sound.play("fold", 1.4)
+	if camera_rig != null:
+		camera_rig.poster_mode = true
+	poster_changed.emit(true)
+	return true
+
+
+## Pop OUT of the poster, back in front of it (the level then unfolds the world to 3D).
+func exit_poster() -> void:
+	if _poster == null:
+		return
+	var out: Vector3 = _poster.normal() * POSTER_EXIT_OUT
+	_poster = null
+	collision_mask = _mask_outside_poster
+	global_position += out
+	if _depth_axis != Vector3.ZERO:
+		_depth_value = global_position.dot(_depth_axis)
+	Sound.play("fold", 1.1)
+	if camera_rig != null:
+		camera_rig.poster_mode = false
+	poster_changed.emit(false)
+
+
+## A Vismriti blob hit her: thrown back and up, then safe from hits for a moment (she blinks).
+func knockback(from: Vector3) -> void:
+	var away: Vector3 = global_position - from
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.001 else -facing
+	velocity = away * 7.0 + Vector3.UP * 5.5
+	_long_jumping = false
+	_invulnerable_left = SAFE_SECONDS_AFTER_HIT
+	Sound.play("nope", 0.8)
+	if camera_rig != null:
+		camera_rig.shake(0.15, 0.3)
+
+
+func is_invulnerable() -> bool:
+	return _invulnerable_left > 0.0
 
 
 # ---- movement ---------------------------------------------------------------------------------
@@ -245,6 +319,12 @@ func has_fallen() -> bool:
 
 ## Back on the last safe spot, still, behind a quick paper-fade. No other penalty.
 func respawn() -> void:
+	if _poster != null:  # fell off a poster: out of it first
+		_poster = null
+		collision_mask = _mask_outside_poster
+		if camera_rig != null:
+			camera_rig.poster_mode = false
+		poster_changed.emit(false)
 	global_position = _safe_position
 	velocity = Vector3.ZERO
 	_long_jumping = false

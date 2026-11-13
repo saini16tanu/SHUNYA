@@ -11,6 +11,9 @@ const DIALOGUE_SCENE: PackedScene = preload("res://scenes/dialogue_box.tscn")
 const ROOM_SCENE: PackedScene = preload("res://scenes/levels/ghar_room.tscn")
 const OUTDOOR_SCENE: PackedScene = preload("res://scenes/levels/ghar.tscn")
 const PAUSE_SCENE: PackedScene = preload("res://scenes/pause_menu.tscn")
+const CHAMAK_SCENE: PackedScene = preload("res://scenes/levels/chamak_nagar.tscn")
+const TUNNEL_SCENE: PackedScene = preload("res://scenes/levels/tunnel.tscn")
+const TITLE_SCENE: PackedScene = preload("res://scenes/title.tscn")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -24,6 +27,9 @@ func _run() -> void:
 	# Every test writes settings to a scratch file, never to the player's real user://settings.cfg.
 	var real_settings: String = Sound.settings_path
 	Sound.settings_path = "user://test_run_settings.cfg"
+	var real_save: String = SaveGame.save_path  # ...and progress to a scratch save, never the real one
+	SaveGame.save_path = "user://test_run_save.cfg"
+	SaveGame.new_game()
 	await _test_teleport_stops_before_wall()
 	await _test_teleport_cooldown()
 	await _test_dimension_switch()
@@ -53,10 +59,18 @@ func _run() -> void:
 	await _test_room_tutorial()
 	await _test_portal_loads_outdoor()
 	await _test_outdoor_task()
+	await _test_save_progress()
+	await _test_tunnel_ride()
+	await _test_poster_walk()
+	await _test_blob_drop()
+	await _test_chapter2_finish()
 	print("%d checks, %d failed" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))
 	Sound.settings_path = real_settings
+	SaveGame.new_game()
+	SaveGame.save_path = real_save
+	SaveGame.load_game()
 	Sound.quit_game(_failures)  # stops all sound first, so nothing is reported leaked at exit
 
 
@@ -515,6 +529,7 @@ func _test_level_gap() -> void:
 	print("- the real long-jump gap: long jump makes it, a normal jump does not")
 	for long: bool in [true, false]:
 		DimensionManager.reset()
+		SaveGame.new_game()  # every level test starts from a fresh save
 		var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
 		add_child(level)
 		await _settle()
@@ -550,6 +565,7 @@ func _test_level_gap() -> void:
 func _test_world_dressing() -> void:
 	print("- Chapter 1 world: the neighbourhood is built, gameplay colliders stay, landings have juice")
 	DimensionManager.reset()
+	SaveGame.new_game()  # every level test starts from a fresh save
 	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
 	add_child(level)
 	await _settle()
@@ -839,6 +855,7 @@ func _test_portal_loads_outdoor() -> void:
 func _test_outdoor_task() -> void:
 	print("- outside: Aayam lesson, the task counter, all 8 Yaadein open the Gehra-Keeda")
 	DimensionManager.reset()
+	SaveGame.new_game()  # every level test starts from a fresh save
 	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
 	var loaded: Array[String] = []
 	level.set("change_scene", func(path: String) -> void: loaded.append(path))
@@ -878,6 +895,12 @@ func _test_outdoor_task() -> void:
 	check(level.call("is_chapter_complete"), "walking in: Chapter 1 complete")
 	var card: TitleCard = level.get_node("TitleCard") as TitleCard
 	check(card.is_showing() and card.title_text() == "Chapter 1 complete", "the end card shows")
+	for i: int in 200:
+		await get_tree().process_frame
+		if not loaded.is_empty():
+			break
+	check(loaded.size() == 1 and loaded[0] == "res://scenes/levels/tunnel.tscn", "...then the ink-thread tunnel ride (%s)" % [loaded])
+	check(SaveGame.chapter == 2 and SaveGame.scene.ends_with("chamak_nagar.tscn"), "progress saved: Continue goes to Chapter 2")
 	DimensionManager.reset()
 	level.queue_free()
 	await _settle()
@@ -889,6 +912,163 @@ func _test_chhotu_turns_round() -> void:
 	check(is_equal_approx(back.length(), 1.0) and absf(back.y) < 0.0001, "half way round: unit length, flat")
 	var same: Vector3 = Chhotu.turn_toward(Vector3.FORWARD, Vector3.FORWARD, 0.5)
 	check(same.is_equal_approx(Vector3.FORWARD), "no turn needed: unchanged")
+
+
+func _test_save_progress() -> void:
+	print("- progress is saved (chapter, Yaadein) and the title offers Continue / New Game")
+	SaveGame.new_game()
+	var title: Control = TITLE_SCENE.instantiate() as Control
+	add_child(title)
+	await _settle()
+	check(not (title.get_node("Center/Rows/Buttons/Continue") as Button).visible, "no save yet: only New Game")
+	title.queue_free()
+	SaveGame.reach("res://scenes/levels/ghar.tscn", 1)
+	SaveGame.found_yaad("res://scenes/levels/ghar.tscn", "Yaad3")
+	SaveGame.unlock("poster_walk")
+	var fresh: SaveSystem = SaveSystem.new()
+	fresh.save_path = SaveGame.save_path
+	fresh.load_game()
+	check(fresh.has_save() and fresh.chapter == 1 and fresh.scene.ends_with("ghar.tscn"), "chapter and level come back from the file")
+	check(fresh.found_in("res://scenes/levels/ghar.tscn") == ["Yaad3"] and fresh.is_unlocked("poster_walk"), "found Yaadein and powers come back")
+	fresh.free()
+	title = TITLE_SCENE.instantiate() as Control
+	add_child(title)
+	await _settle()
+	var continue_button: Button = title.get_node("Center/Rows/Buttons/Continue") as Button
+	check(continue_button.visible and continue_button.text.contains("Chapter 1"), "with a save: Continue (%s)" % continue_button.text)
+	title.queue_free()
+	DimensionManager.reset()
+	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+	add_child(level)
+	await _settle()
+	check(not level.has_node("Yaadein/Yaad3") or (level.get_node("Yaadein/Yaad3") as Node).is_queued_for_deletion(), "a saved Yaad is gone when the level loads again")
+	check((level.get_node("Hud") as Hud).task_text().contains("(1/8)"), "...and counts: %s" % (level.get_node("Hud") as Hud).task_text())
+	level.queue_free()
+	SaveGame.new_game()
+	await _settle()
+
+
+func _test_tunnel_ride() -> void:
+	print("- the Gehra-Keeda tunnel ride: short, skippable, then the Chapter 2 card and Chamak Nagar")
+	var ride: Node3D = TUNNEL_SCENE.instantiate() as Node3D
+	var loaded: Array[String] = []
+	ride.set("change_scene", func(path: String) -> void: loaded.append(path))
+	add_child(ride)
+	await _frames(10)
+	check(ride.call("is_riding"), "riding through ink threads")
+	check(float(ride.get("RIDE_SECONDS")) < 5.0, "under 5 seconds")
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	ride._unhandled_input(key)
+	check(not ride.call("is_riding") and (ride.get_node("TitleCard") as TitleCard).title_text() == "Chapter 2", "a key skips to the card 'Chapter 2'")
+	for i: int in 200:
+		await get_tree().process_frame
+		if not loaded.is_empty():
+			break
+	check(loaded == ["res://scenes/levels/chamak_nagar.tscn"], "then Chamak Nagar loads (%s)" % [loaded])
+	ride.queue_free()
+	await _settle()
+
+
+func _chamak() -> Node3D:
+	DimensionManager.reset()
+	SaveGame.new_game()
+	var level: Node3D = CHAMAK_SCENE.instantiate() as Node3D
+	add_child(level)
+	await _settle()
+	level.call("skip_intro")
+	return level
+
+
+func _test_poster_walk() -> void:
+	print("- POSTER WALK: in 2D step into a poster, walk its ledges across a gap, C pops out")
+	var level: Node3D = await _chamak()
+	var ira: Ira = level.get_node("Ira") as Ira
+	ira.set_physics_process(false)
+	ira.global_position = Vector3(8, 0, 0.5)
+	await _settle()
+	check(not level.call("try_enter_poster"), "in 3D, W does not enter a poster")
+	check(level.call("try_toggle_dimension") and DimensionManager.is_flat(), "C folds flat")
+	await _settle()
+	check(level.call("try_enter_poster") and ira.in_poster(), "W in front of the poster: stepped in")
+	check(absf(ira.global_position.z - (-2.94)) < 0.01, "she is on the poster's surface")
+	var jumped: bool = false
+	for i: int in 420:
+		var jump: bool = not jumped and ira.global_position.x > 14.3
+		jumped = jumped or jump
+		ira.move_with_input(Vector2(1, 0), jump, 1.0 / 60.0)
+		await get_tree().physics_frame
+		if ira.global_position.x > 26.0:
+			break
+	check(ira.global_position.x > 25.0 and ira.global_position.y > -0.2, "walked across the 14 m gap on the poster (x = %.1f)" % ira.global_position.x)
+	check(level.call("found_count") == 1, "...and grabbed the Yaad floating over the poster's gap")
+	check(level.call("try_toggle_dimension") and not ira.in_poster() and not DimensionManager.is_flat(), "C pops her out, back in 3D")
+	for i: int in 20:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.is_on_floor() and ira.global_position.z > -2.0 and ira.global_position.y > -0.2, "standing on the far rooftop (z = %.2f)" % ira.global_position.z)
+	var tower: Poster = level.get_node("PosterTower") as Poster
+	check(tower.ledge_on(0, 0.6) and not tower.ledge_on(1, 0.6) and tower.ledge_on(1, 1.5) and not tower.ledge_on(0, 1.7), "the tower poster's ledges blink in turns")
+	DimensionManager.reset()
+	level.queue_free()
+	await _settle()
+
+
+func _test_blob_drop() -> void:
+	print("- Vismriti blobs: a touch knocks Ira back and she drops a Yaad nearby; not inside posters")
+	var level: Node3D = await _chamak()
+	var ira: Ira = level.get_node("Ira") as Ira
+	ira.set_physics_process(false)
+	ira.global_position = Vector3(31, 0, 3)
+	await _settle()
+	(level.get_node("Yaadein/SnackYaad") as Yaad).collect()
+	await _settle()
+	check(level.call("found_count") == 1, "found one Yaad")
+	var blob: VismritiBlob = level.get_node("Blobs/Blob1") as VismritiBlob
+	var touches: Array[int] = []
+	blob.touched_ira.connect(func(_b: VismritiBlob) -> void: touches.append(1))
+	blob._on_body_entered(ira)
+	check(touches.size() == 1, "the blob touches her")
+	check(level.call("found_count") == 0, "...she drops the Yaad")
+	check(ira.velocity.length() > 5.0 and ira.is_invulnerable(), "...knocked back, safe for a moment")
+	var dropped: Yaad = level.get_node_or_null("Yaadein/SnackYaad") as Yaad
+	check(dropped != null and dropped.has_meta("dropped") and dropped.global_position.distance_to(ira.global_position) < 4.0, "the Yaad lies nearby, to pick up again")
+	if dropped != null:
+		dropped.collect()
+	check(level.call("found_count") == 1, "picked up again")
+	blob._on_body_entered(ira)
+	check(touches.size() == 1, "no second hit while she blinks")
+	DimensionManager.reset()
+	level.queue_free()
+	await _settle()
+
+
+func _test_chapter2_finish() -> void:
+	print("- Chapter 2: all 5 Yaadein -> Champion Ira gives Poster Walk -> new wormhole -> chapter end")
+	var level: Node3D = await _chamak()
+	var hud: Hud = level.get_node("Hud") as Hud
+	check(hud.task_text() == "TASK: Find Champion Ira's 5 lost Yaadein (0/5)", "task: %s" % hud.task_text())
+	for child: Node in level.get_node("Yaadein").get_children():
+		(child as Yaad).collect()
+	await _settle()
+	check(hud.task_text().contains("Meet Champion Ira"), "all 5: %s" % hud.task_text())
+	check(DialogueData.memory_count("memories_chamak") == 5, "5 Chamak memories in the data file")
+	var champion: IraLook = level.get_node("Champion/Look") as IraLook
+	check(champion.variant == "champion", "Champion Ira wears gold and black")
+	level.call("meet_champion_now")
+	check(Story.knows("poster") and SaveGame.is_unlocked("poster_walk"), "Poster Walk is hers forever")
+	var gate: Wormhole = level.get_node("NextWormhole") as Wormhole
+	check(gate.is_open, "a new wormhole opens")
+	var ira: Ira = level.get_node("Ira") as Ira
+	ira.global_position = gate.global_position + Vector3(0, -1.45, 0.2)
+	await _frames(8)
+	check(level.call("is_chapter_complete"), "walking in ends Chapter 2")
+	check((level.get_node("TitleCard") as TitleCard).title_text() == "Chapter 2 complete", "card: Chapter 2 complete - Next: Dhaaga Basti")
+	DimensionManager.reset()
+	level.queue_free()
+	SaveGame.new_game()
+	await _settle()
 
 
 # ---- helpers ----------------------------------------------------------------------------------

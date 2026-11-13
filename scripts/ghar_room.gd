@@ -40,6 +40,7 @@ var _leaving: bool = false
 func _ready() -> void:
 	DimensionManager.reset()
 	Sound.play_music("room_night")
+	SaveGame.reach("res://scenes/levels/ghar_room.tscn", 1)
 	_hud.ira = _ira
 	_hud.show_yaadein(false)
 	_mirror.ira_entered.connect(_on_portal_entered)

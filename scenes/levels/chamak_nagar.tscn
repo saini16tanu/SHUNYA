@@ -1,0 +1,175 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/chamak_nagar.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/paper_block.gd" id="2_block"]
+[ext_resource type="PackedScene" path="res://scenes/ira.tscn" id="3_ira"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="4_camera"]
+[ext_resource type="PackedScene" path="res://scenes/chhotu.tscn" id="5_chhotu"]
+[ext_resource type="PackedScene" path="res://scenes/yaad.tscn" id="6_yaad"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="8_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="9_card"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="10_pause"]
+[ext_resource type="Script" path="res://scripts/poster.gd" id="11_poster"]
+[ext_resource type="Script" path="res://scripts/vismriti_blob.gd" id="12_blob"]
+[ext_resource type="Script" path="res://scripts/wormhole.gd" id="13_wormhole"]
+[ext_resource type="Script" path="res://scripts/neon_city.gd" id="14_city"]
+[ext_resource type="Script" path="res://scripts/ira_look.gd" id="15_look"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_night"]
+sky_top_color = Color(0.03, 0.02, 0.09, 1)
+sky_horizon_color = Color(0.32, 0.1, 0.38, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.03, 0.02, 0.06, 1)
+ground_horizon_color = Color(0.3, 0.1, 0.35, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("Sky_night")
+
+[sub_resource type="Environment" id="Environment_neon"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.55, 0.85, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="SphereShape3D" id="Shape_meet"]
+radius = 2.6
+
+[node name="ChamakNagar" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_neon")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, 0.4, 0)
+light_color = Color(0.7, 0.7, 1, 1)
+light_energy = 0.6
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 20.0
+
+[node name="Roof0" type="StaticBody3D" parent="."]
+position = Vector3(2, -0.5, 2)
+script = ExtResource("2_block")
+size = Vector3(16, 1, 8)
+paper_color = Color(0.32, 0.26, 0.42, 1)
+
+[node name="Roof1" type="StaticBody3D" parent="."]
+position = Vector3(30, -0.5, 2)
+script = ExtResource("2_block")
+size = Vector3(12, 1, 8)
+paper_color = Color(0.3, 0.28, 0.44, 1)
+
+[node name="Roof2" type="StaticBody3D" parent="."]
+position = Vector3(49, 4, 2)
+script = ExtResource("2_block")
+size = Vector3(12, 8, 8)
+paper_color = Color(0.28, 0.22, 0.38, 1)
+
+[node name="Tower" type="StaticBody3D" parent="."]
+position = Vector3(58, 9, 2)
+script = ExtResource("2_block")
+size = Vector3(6, 18, 8)
+paper_color = Color(0.24, 0.2, 0.34, 1)
+
+[node name="PosterBridge" type="Node3D" parent="." groups=["posters"]]
+position = Vector3(17, -3, -3)
+script = ExtResource("11_poster")
+size = Vector2(22, 8)
+ledges = Array[Vector4]([Vector4(0, 3, 9, -1), Vector4(11, 3, 11, -1)])
+title = "IRA - CHAMPION"
+art_color = Color(0.95, 0.25, 0.65, 1)
+
+[node name="PosterClimb" type="Node3D" parent="." groups=["posters"]]
+position = Vector3(40, -1, -3)
+script = ExtResource("11_poster")
+size = Vector2(14, 10.5)
+ledges = Array[Vector4]([Vector4(1, 1, 3.5, -1), Vector4(5.5, 2.35, 2, -1), Vector4(8.2, 3.7, 2, -1), Vector4(5.2, 5.05, 2, -1), Vector4(2, 6.4, 2, -1), Vector4(4.8, 7.75, 2, -1), Vector4(7.8, 9, 6.2, -1)])
+title = "#1 WORLD CHAMPION"
+art_color = Color(0.2, 0.75, 0.95, 1)
+
+[node name="PosterTower" type="Node3D" parent="." groups=["posters"]]
+position = Vector3(56, 7, -3)
+script = ExtResource("11_poster")
+size = Vector2(12, 12.5)
+ledges = Array[Vector4]([Vector4(0, 1, 3.5, -1), Vector4(4, 2.3, 2, 0), Vector4(7, 3.6, 2, 1), Vector4(4.5, 4.9, 2, 0), Vector4(1.5, 6.2, 2, 1), Vector4(4, 7.5, 2, 0), Vector4(7, 8.8, 2, 1), Vector4(4, 10.1, 2, 0), Vector4(7, 11, 5, -1)])
+title = "IRA - CHAMPION"
+art_color = Color(0.95, 0.72, 0.2, 1)
+
+[node name="Yaadein" type="Node3D" parent="."]
+
+[node name="LaughYaad" parent="Yaadein" instance=ExtResource("6_yaad")]
+position = Vector3(16, 1.1, -2.94)
+
+[node name="SnackYaad" parent="Yaadein" instance=ExtResource("6_yaad")]
+position = Vector3(33, 0.8, 4.5)
+
+[node name="HomeYaad" parent="Yaadein" instance=ExtResource("6_yaad")]
+position = Vector3(36, 6.3, -2.94)
+
+[node name="LostGameYaad" parent="Yaadein" instance=ExtResource("6_yaad")]
+position = Vector3(53, 8.8, 4.5)
+
+[node name="PhoneYaad" parent="Yaadein" instance=ExtResource("6_yaad")]
+position = Vector3(52.5, 14, -2.94)
+
+[node name="Blobs" type="Node3D" parent="."]
+
+[node name="Blob1" type="Area3D" parent="Blobs"]
+position = Vector3(28, 0, 3)
+script = ExtResource("12_blob")
+patrol = PackedVector3Array(0, 0, 0, 6, 0, 1.5, 3, 0, -0.5)
+
+[node name="Blob2" type="Area3D" parent="Blobs"]
+position = Vector3(45, 8, 3)
+script = ExtResource("12_blob")
+patrol = PackedVector3Array(0, 0, 0, 7, 0, 1, 2, 0, -0.5)
+
+[node name="Champion" type="Node3D" parent="."]
+position = Vector3(58.5, 18, 3)
+
+[node name="Look" type="Node3D" parent="Champion"]
+script = ExtResource("15_look")
+variant = "champion"
+
+[node name="Meet" type="Area3D" parent="Champion"]
+collision_mask = 1
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Champion/Meet"]
+shape = SubResource("Shape_meet")
+
+[node name="NextWormhole" type="Node3D" parent="."]
+position = Vector3(56.2, 19.45, 4.6)
+script = ExtResource("13_wormhole")
+size = Vector2(1.7, 2.7)
+deep_color = Color(0.12, 0.06, 0, 1)
+bright_color = Color(1, 0.78, 0.3, 1)
+spin_speed = 2.0
+hum = "gehra_hum"
+double_sided_area = true
+
+[node name="NeonCity" type="Node3D" parent="."]
+script = ExtResource("14_city")
+
+[node name="Ira" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("3_ira")]
+position = Vector3(0, 0, 3)
+camera_rig = NodePath("../CameraRig")
+
+[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_camera")]
+target = NodePath("../Ira")
+
+[node name="Chhotu" parent="." node_paths=PackedStringArray("ira") instance=ExtResource("5_chhotu")]
+ira = NodePath("../Ira")
+
+[node name="Hud" parent="." instance=ExtResource("7_hud")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("8_dialogue")]
+
+[node name="TitleCard" parent="." instance=ExtResource("9_card")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("10_pause")]

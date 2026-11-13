@@ -9,7 +9,10 @@ extends Node3D
 
 enum Phase { ARRIVAL, PLAY, COMPLETE, CHAPTER_END }
 
-const TITLE_SCENE: String = "res://scenes/title.tscn"
+const LEVEL_PATH: String = "res://scenes/levels/ghar.tscn"
+const TUNNEL_SCENE: String = "res://scenes/levels/tunnel.tscn"
+const NEXT_LEVEL: String = "res://scenes/levels/chamak_nagar.tscn"
+const END_CARD_SECONDS: float = 3.0  ## the Chapter 1 card, then the tunnel ride (a key goes sooner)
 const GAP_EDGE_Z: float = -0.8  ## standing past this on the first floor = at the long-jump gap
 const FAR_FLOOR_Z: float = -7.5  ## the far side of that gap
 const END_INPUT_DELAY: float = 1.5  ## seconds before a key on the end card goes back to the title
@@ -35,24 +38,36 @@ var _end_time: float = 0.0
 func _ready() -> void:
 	DimensionManager.reset()
 	Sound.play_music("outside")
+	SaveGame.reach(LEVEL_PATH, 1)
+	var already: Array[String] = SaveGame.found_in(LEVEL_PATH)
+	var found_before: int = 0
 	for node: Node in get_tree().get_nodes_in_group("yaadein"):
 		var yaad: Yaad = node as Yaad
 		if yaad == null or not is_ancestor_of(yaad):
 			continue
 		_yaadein_total += 1
+		if yaad.name in already:  # found in an earlier session: gone already
+			found_before += 1
+			if yaad == _shelf_yaad:
+				_shelf_yaad_taken = true
+			yaad.queue_free()
+			continue
 		yaad.collected.connect(_on_yaad_collected.bind(yaad))
+	_yaadein_collected = found_before
 	_hud.ira = _ira
 	Story.learn("keede")  # she arrives with Tez-Keeda
-	_hud.set_yaadein(0, _yaadein_total)
-	_hud.set_task(Hud.yaadein_task(0, _yaadein_total))
+	_hud.set_yaadein(_yaadein_collected, _yaadein_total)
+	_hud.set_task(Hud.yaadein_task(_yaadein_collected, _yaadein_total))
 	_gehra.ira_entered.connect(_on_gehra_entered)
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
 	if DevTools.has_flag("auto-dialogue"):
 		_dialogue.auto_advance_seconds = 0.8
-	if DevTools.has_flag("skip-intro"):
-		skip_intro()
+	if DevTools.has_flag("skip-intro") or found_before > 0:
+		skip_intro()  # coming back to a level already started: no arrival scene again
 	else:
 		_play_arrival()
+	if _yaadein_total > 0 and _yaadein_collected >= _yaadein_total:
+		_complete()
 
 
 # ---- arrival ----------------------------------------------------------------------------------
@@ -94,7 +109,7 @@ func _finish_arrival() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if phase == Phase.CHAPTER_END:
 		if _end_time > END_INPUT_DELAY and TitleScreen.is_start_event(event):
-			change_scene.call(TITLE_SCENE)
+			_go_to_tunnel()
 		return
 	if event.is_action_pressed("dimension") and not event.is_echo():
 		try_toggle_dimension()
@@ -128,6 +143,8 @@ func _on_dimension_changed(_old_dim: DimensionSystem.Dim, _new_dim: DimensionSys
 func _process(delta: float) -> void:
 	if phase == Phase.CHAPTER_END:
 		_end_time += delta
+		if _end_time >= END_CARD_SECONDS:
+			_go_to_tunnel()
 		return
 	if phase == Phase.PLAY and not _taught_long_jump and _ira.global_position.z < GAP_EDGE_Z and _ira.is_on_floor():
 		_taught_long_jump = true
@@ -142,6 +159,7 @@ func yaadein_collected() -> int:
 
 
 func _on_yaad_collected(yaad: Yaad) -> void:
+	SaveGame.found_yaad(LEVEL_PATH, yaad.name)
 	_yaadein_collected += 1
 	_hud.set_yaadein(_yaadein_collected, _yaadein_total)
 	_hud.set_task(Hud.yaadein_task(_yaadein_collected, _yaadein_total))
@@ -179,6 +197,17 @@ func _on_gehra_entered() -> void:
 	Sound.play("chapter_end")
 	Sound.play_music("room_night", 3.0)
 	_title_card.show_card("Chapter 1 complete", "Next: Chamak Nagar", 0.0, true, "Press any key")
+	SaveGame.reach(NEXT_LEVEL, 2)  # Continue now goes to Chapter 2
+
+
+var _left: bool = false
+
+
+func _go_to_tunnel() -> void:
+	if _left:
+		return
+	_left = true
+	change_scene.call(TUNNEL_SCENE)
 
 
 func is_chapter_complete() -> bool:

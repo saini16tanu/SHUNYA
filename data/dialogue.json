@@ -3,11 +3,13 @@
 
 	"speakers": {
 		"Ira": "#2f7f74",
-		"Chhotu": "#8a4fd8"
+		"Chhotu": "#8a4fd8",
+		"Champion Ira": "#c8961e"
 	},
 
 	"voices": {
 		"Ira": { "babble": "ira", "babble_pitch": 1.0, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "any_india": false, "prefer": ["Samantha", "Karen", "Moira", "Tessa"], "pitch": 1.08, "rate": 0.95 },
+		"Champion Ira": { "babble": "ira", "babble_pitch": 0.88, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "any_india": false, "prefer": ["Karen", "Moira", "Samantha", "Tessa"], "pitch": 0.92, "rate": 0.9 },
 		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "india": ["Rishi", "Aman", "Isha", "Veena"], "any_india": true, "prefer": ["Flo", "Junior", "Kathy"], "pitch": 1.75, "rate": 1.2 }
 	},
 
@@ -55,6 +57,35 @@
 		"long_jump_lesson": [
 			{ "speaker": "Chhotu", "text": "Too wide to jump! Run, hold SHIFT, press SPACE." }
 		],
+		"chamak_arrival": [
+			{ "speaker": "Chhotu", "text": "Whoa! Chamak Nagar! Everything shines here, didi." },
+			{ "speaker": "Ira", "text": "That's... me? On every billboard?" },
+			{ "speaker": "Chhotu", "text": "Here you are Champion Ira, world-famous pro gamer!" }
+		],
+		"chamak_empty": [
+			{ "speaker": "Ira", "text": "So many fans. But the streets feel empty." },
+			{ "speaker": "Chhotu", "text": "Champion Ira lost five Yaadein. Let's find them!" }
+		],
+		"poster_lesson": [
+			{ "speaker": "Chhotu", "text": "Posters here are doors! In 2D, press W to step in." },
+			{ "speaker": "Chhotu", "text": "Walk on the poster like paper. C pops you out." }
+		],
+		"blob_warning": [
+			{ "speaker": "Chhotu", "text": "Careful! A Vismriti blob. It makes you drop a Yaad!" }
+		],
+		"champion_wait": [
+			{ "speaker": "Champion Ira", "text": "Come back when you remember all five." }
+		],
+		"champion_meet": [
+			{ "speaker": "Champion Ira", "text": "You found them. My own Yaadein. I had forgotten." },
+			{ "speaker": "Champion Ira", "text": "Everyone knows my name. Nobody really knows me." },
+			{ "speaker": "Ira", "text": "I know you now. You are me." }
+		],
+		"champion_gift": [
+			{ "speaker": "Champion Ira", "text": "Take Poster Walk. It is yours forever." },
+			{ "speaker": "Champion Ira", "text": "Remember me." },
+			{ "speaker": "Chhotu", "text": "A new wormhole! Maa's light is close!" }
+		],
 		"outside_complete": [
 			{ "speaker": "Chhotu", "text": "All eight! Look, Vismriti is pulling back!" },
 			{ "speaker": "Chhotu", "text": "A Gehra-Keeda! Maa's light is in the next universe!" },
@@ -73,9 +104,18 @@
 		{ "text": "Counting stars with Papa.", "doodle": "stars" }
 	],
 
+	"memories_chamak": [
+		{ "text": "Riya's laugh, the loudest in class.", "doodle": "laugh" },
+		{ "text": "Two-rupee golgappe after school.", "doodle": "snack" },
+		{ "text": "Our tiny home near the railway line.", "doodle": "home" },
+		{ "text": "Losing my first game. I cried all night.", "doodle": "lost_game" },
+		{ "text": "Maa called. I never answered.", "doodle": "phone" }
+	],
+
 	"tools": {
 		"keede": { "name": "Keede: Tez-Keeda", "axis": "WHERE", "text": "Press X: zip a few steps forward through space.", "locked": "Chhotu's worm power. Not yet." },
 		"aayam": { "name": "Aayam Chakra", "axis": "HOW", "text": "Press C: fold the world flat (2D). Far blocks line up.", "locked": "The dimension dial. Not yet." },
+		"poster": { "name": "Poster Walk", "axis": "GIFT", "text": "In 2D, at a poster press W to step in. C pops out.", "locked": "A gift from Chamak Nagar. Not yet." },
 		"kaal": { "name": "Kaal-Ghadi", "axis": "WHEN", "text": "Turn time back.", "locked": "Time itself. We will find it later." }
 	},
 
@@ -90,6 +130,11 @@
 		"aayam_back": "{C} back to 3D",
 		"crowded": "Too crowded to fold flat here",
 		"long_jump": "Run + hold {SHIFT} + {SPACE} long jump",
-		"gehra": "Walk into the Gehra-Keeda"
+		"gehra": "Walk into the Gehra-Keeda",
+		"poster_enter": "{C} flat, then stand at a poster and press {W}",
+		"poster_inside": "Walk on the poster.  {C} pops you out",
+		"champion_need": "Find all 5 Yaadein, then meet Champion Ira",
+		"champion_top": "Climb the tallest billboard to meet Champion Ira",
+		"wormhole_next": "Walk into the new wormhole"
 	}
 }

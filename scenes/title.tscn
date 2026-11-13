@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_script"]
+[ext_resource type="Theme" path="res://art/paper_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 72.0
@@ -87,9 +88,18 @@ theme_override_font_sizes/font_size = 24
 text = "\"As long as someone remembers you, you exist.\""
 horizontal_alignment = 1
 
-[node name="Press" type="Label" parent="Center/Rows"]
+[node name="Buttons" type="VBoxContainer" parent="Center/Rows"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.31, 0.85, 1)
-theme_override_font_sizes/font_size = 22
-text = "Press any key to start"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 12
+
+[node name="Continue" type="Button" parent="Center/Rows/Buttons"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+text = "Continue"
+
+[node name="NewGame" type="Button" parent="Center/Rows/Buttons"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+text = "New Game"

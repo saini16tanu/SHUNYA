@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tunnel_ride.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="2_card"]
+
+[sub_resource type="Environment" id="Environment_ink"]
+background_mode = 1
+background_color = Color(0.06, 0.03, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.5, 0.8, 1)
+
+[node name="Tunnel" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_ink")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 75.0
+far = 140.0
+
+[node name="TitleCard" parent="." instance=ExtResource("2_card")]

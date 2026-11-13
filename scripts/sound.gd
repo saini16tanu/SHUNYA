@@ -21,7 +21,7 @@ const SFX_NAMES: Array[String] = [
 ]
 const BABBLE_VOICES: Array[String] = ["chhotu", "ira"]
 const VOWELS: String = "aeiou"
-const MUSIC_NAMES: Array[String] = ["room_night", "outside"]
+const MUSIC_NAMES: Array[String] = ["room_night", "outside", "neon_night"]
 const DEFAULT_SETTINGS_PATH: String = "user://settings.cfg"
 const POOL_SIZE: int = 10
 const SILENT_DB: float = -50.0

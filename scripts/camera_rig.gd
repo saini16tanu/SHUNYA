@@ -35,6 +35,9 @@ const PITCH_FLAT: float = -3.0
 var yaw: float = 0.0  ## 3D view direction (Q/E)
 var side_yaw: float = 0.0  ## 2D view direction: `yaw` snapped to the nearest world axis
 var flat_blend: float = 0.0  ## 0 = 3D view, 1 = 2D side view
+## Inside a poster (Poster Walk): the 2D view shows only the poster and what is behind it.
+var poster_mode: bool = false
+var _slice_front: float = DimensionSystem.FLAT_FRONT
 var _shake_left: float = 0.0
 var _shake_time: float = 0.0
 var _shake_size: float = 0.0
@@ -103,6 +106,7 @@ func _process(delta: float) -> void:
 	if target != null:
 		_focus = _focus.lerp(_target_point(), 1.0 - pow(2.0, -delta / follow_half_life))
 	_update_arm_length(delta)
+	_slice_front = move_toward(_slice_front, 0.3 if poster_mode else DimensionSystem.FLAT_FRONT, delta * 8.0)
 	_apply_pose()
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
@@ -139,7 +143,7 @@ func _apply_pose() -> void:
 	camera.position = Vector3(0.0, 0.0, cam_dist)  # cameras look along -Z, back at Ira
 	var t3: float = t * t * t
 	camera.far = lerpf(cam_dist + 120.0, cam_dist + DimensionSystem.FLAT_BEHIND, t3)
-	camera.near = lerpf(0.05, maxf(cam_dist - DimensionSystem.FLAT_FRONT, 0.05), t3)
+	camera.near = lerpf(0.05, maxf(cam_dist - _slice_front, 0.05), t3)
 	if flat_blend >= 1.0:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = flat_view_height

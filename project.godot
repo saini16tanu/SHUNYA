@@ -24,6 +24,7 @@ Diary="*res://scenes/diary.tscn"
 ScreenFX="*res://scenes/screen_fx.tscn"
 SettingsPanel="*res://scripts/settings_panel.gd"
 TopBar="*res://scripts/top_bar.gd"
+SaveGame="*res://scripts/save_game.gd"
 
 [audio]
 

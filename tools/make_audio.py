@@ -413,9 +413,35 @@ def make_outside():
     write(os.path.join(ROOT, "music", "outside.wav"), buf, peak=0.55, loop=True)
 
 
+def make_neon():
+    """Chamak Nagar: a neon night. Square-ish plucks in A minor, a soft kick, hats, deep bass. 112 BPM."""
+    beat = 60.0 / 112.0
+    bars = 8
+    buf = [0.0] * n(beat * 4 * bars)
+    chords = [(57, 60, 64, 69), (53, 57, 60, 65), (48, 52, 55, 60), (55, 59, 62, 67)]  # Am F C G
+    arp = [0, 1, 2, 3, 2, 1, 3, 2]
+    for bar in range(bars):
+        chord = chords[bar % 4]
+        start = beat * 4 * bar
+        for e in range(8):
+            note = chord[arp[e]] + 12
+            pluck_tone = env(tone(midi(note), 0.35, "square"), 0.003, 9.0)
+            wrap_add(buf, lowpass(pluck_tone, 2600), n(start + e * beat * 0.5), 0.09)
+        for b in range(4):
+            kick = env(tone(lambda t: 110 - 300 * t if t < 0.25 else 35, 0.25), 0.002, 14.0)
+            wrap_add(buf, kick, n(start + b * beat), 0.5)
+            wrap_add(buf, shaker(0.05), n(start + b * beat + beat * 0.5), 0.06)
+        wrap_add(buf, bass(midi(chord[0] - 24), beat * 3.5), n(start), 0.42)
+    for at, note in [(16, 76), (17, 79), (18, 81), (20, 79), (22, 76), (24, 74), (26, 72), (28, 74)]:
+        wrap_add(buf, flute(midi(note), beat * 1.6), n(beat * at), 0.08)  # a shy lead in the second half
+    buf = loop_echo(buf, beat * 0.75, 0.28)
+    write(os.path.join(ROOT, "music", "neon_night.wav"), buf, peak=0.5, loop=True)
+
+
 if __name__ == "__main__":
     make_sfx()
     print("music:")
     make_room_night()
     make_outside()
     make_babble()  # last, so it doesn't shift the random numbers the music uses
+    make_neon()
