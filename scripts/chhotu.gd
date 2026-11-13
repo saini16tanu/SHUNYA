@@ -1,0 +1,99 @@
+class_name Chhotu
+extends Node3D
+## Chhotu, the baby wormhole-worm: a chain of glowing purple spheres floating behind and above Ira.
+## Visual only: he reads Ira (position, facing, teleport cooldown) and never changes her.
+## Bright and pulsing when teleport is ready, dim while it recharges.
+
+const SEGMENTS: int = 5
+const SPACING: float = 0.15
+const INK: Material = preload("res://art/ink_outline.tres")
+const BRIGHT: Color = Color(0.69, 0.5, 1.0)
+const DIM: Color = Color(0.55, 0.5, 0.65)
+
+@export var ira: Ira
+@export var follow_half_life: float = 0.15
+@export var offset_behind: float = 0.6
+@export var offset_side: float = 0.55  ## over her left shoulder, so he doesn't hide behind her head
+@export var offset_up: float = 1.5
+
+var glow: float = 1.0
+var _time: float = 0.0
+var _segments: Array[MeshInstance3D] = []
+var _material: StandardMaterial3D
+var _light: OmniLight3D
+
+
+func _ready() -> void:
+	_material = StandardMaterial3D.new()
+	_material.albedo_color = BRIGHT
+	_material.emission_enabled = true
+	_material.emission = Color(0.55, 0.3, 1.0)
+	_material.roughness = 0.6
+	_material.next_pass = INK
+	var start: Vector3 = _target() if ira != null else global_position
+	for i: int in SEGMENTS:
+		var radius: float = lerpf(0.13, 0.06, float(i) / float(SEGMENTS - 1))
+		var sphere: SphereMesh = SphereMesh.new()
+		sphere.radius = radius
+		sphere.height = radius * 2.0
+		var segment: MeshInstance3D = MeshInstance3D.new()
+		segment.mesh = sphere
+		segment.material_override = _material
+		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		segment.top_level = true  # moves in world space, not with this node
+		add_child(segment)
+		segment.global_position = start + Vector3.BACK * SPACING * i
+		_segments.append(segment)
+	_add_eyes(_segments[0])
+	_light = OmniLight3D.new()
+	_light.light_color = Color(0.6, 0.4, 1.0)  # a purple tint on the paper, not a white spot
+	_light.omni_range = 2.5
+	_segments[0].add_child(_light)
+
+
+func _process(delta: float) -> void:
+	if ira == null:
+		return
+	_time += delta
+	var head: MeshInstance3D = _segments[0]
+	head.global_position = head.global_position.lerp(_target(), 1.0 - pow(2.0, -delta / follow_half_life))
+	head.look_at(head.global_position + ira.facing, Vector3.UP)  # eyes look where she looks
+	for i: int in range(1, SEGMENTS):  # each segment trails the one before it, like a rope
+		var previous: Vector3 = _segments[i - 1].global_position
+		var away: Vector3 = _segments[i].global_position - previous
+		if away.length_squared() < 0.0001:
+			away = -ira.facing
+		var wiggle: Vector3 = Vector3.UP * 0.03 * sin(_time * 7.0 - i * 1.1)
+		_segments[i].global_position = previous + away.normalized() * SPACING + wiggle
+	_update_glow(delta)
+
+
+func _target() -> Vector3:
+	var bob: Vector3 = Vector3.UP * 0.08 * sin(_time * 2.5)
+	var right: Vector3 = ira.facing.cross(Vector3.UP)
+	return ira.global_position + Vector3.UP * offset_up - ira.facing * offset_behind - right * offset_side + bob
+
+
+func _update_glow(delta: float) -> void:
+	var ready: bool = ira.is_teleport_ready()
+	var want: float = 1.0 if ready else lerpf(0.1, 0.45, ira.teleport_ready_ratio())
+	glow = lerpf(glow, want, 1.0 - pow(2.0, -delta / 0.06))
+	var pulse: float = 0.85 + 0.15 * sin(_time * 5.0) if ready else 1.0
+	_material.albedo_color = DIM.lerp(BRIGHT, glow)
+	_material.emission_energy_multiplier = 0.1 + 1.1 * glow * pulse
+	_light.light_energy = 0.05 + 0.7 * glow * pulse
+
+
+func _add_eyes(head: MeshInstance3D) -> void:
+	var eye_mesh: SphereMesh = SphereMesh.new()
+	eye_mesh.radius = 0.022
+	eye_mesh.height = 0.044
+	var eye_material: StandardMaterial3D = StandardMaterial3D.new()
+	eye_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_material.albedo_color = Color(0.1, 0.08, 0.12)
+	for side: float in [-1.0, 1.0]:
+		var eye: MeshInstance3D = MeshInstance3D.new()
+		eye.mesh = eye_mesh
+		eye.material_override = eye_material
+		eye.position = Vector3(0.045 * side, 0.04, -0.11)  # look_at points -Z forward
+		head.add_child(eye)

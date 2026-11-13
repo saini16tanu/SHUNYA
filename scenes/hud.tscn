@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 0.98, 0.94, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.294, 0.247, 0.333, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0.29, 0.22, 0.27, 0.3)
+shadow_size = 1
+shadow_offset = Vector2(5, 5)
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("1_script")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 20.0
+offset_top = 20.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="Row" type="HBoxContainer" parent="Panel"]
+theme_override_constants/separation = 32
+
+[node name="Stars" type="Label" parent="Panel/Row"]
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/font_size = 20
+text = "SITARE 0/8"
+
+[node name="Teleport" type="Label" parent="Panel/Row"]
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/font_size = 20
+text = "TELEPORT: READY"
+
+[node name="Dimension" type="Label" parent="Panel/Row"]
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/font_size = 20
+text = "DIMENSION: 3D"

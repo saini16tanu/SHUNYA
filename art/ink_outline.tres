@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Ink outline for smooth meshes (spheres, cylinders): used as a material's next_pass. It draws
+; the back faces of the mesh pushed outward ("grow"), which shows as a dark rim round the shape.
+
+[resource]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.294, 0.247, 0.333, 1)
+grow = true
+grow_amount = 0.02

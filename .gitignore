@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exports and OS files
+/export/
+*.dmg
+*.exe
+*.pck
+.DS_Store
