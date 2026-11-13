@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/diary.gd" id="1_script"]
+[ext_resource type="Theme" path="res://art/paper_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_notebook"]
+content_margin_left = 44.0
+content_margin_top = 22.0
+content_margin_right = 32.0
+content_margin_bottom = 22.0
+bg_color = Color(1, 0.98, 0.94, 1)
+border_width_left = 14
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.294, 0.247, 0.333, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 6
+shadow_color = Color(0.1, 0.08, 0.15, 0.35)
+shadow_size = 1
+shadow_offset = Vector2(9, 9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_on"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.93, 0.88, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_color = Color(0.54, 0.31, 0.85, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_off"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.96, 0.93, 0.87, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_color = Color(0.294, 0.247, 0.333, 0.5)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_page"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.99, 0.96, 1)
+border_width_top = 2
+border_color = Color(0.54, 0.31, 0.85, 1)
+
+[node name="Diary" type="CanvasLayer"]
+process_mode = 3
+layer = 15
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.08, 0.2, 0.55)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Notebook" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(760, 520)
+theme_override_styles/panel = SubResource("StyleBoxFlat_notebook")
+
+[node name="Rows" type="VBoxContainer" parent="Root/Center/Notebook"]
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Root/Center/Notebook/Rows"]
+theme_override_font_sizes/font_size = 32
+text = "Yaadon ki Diary"
+
+[node name="Tabs" type="TabContainer" parent="Root/Center/Notebook/Rows"]
+size_flags_vertical = 3
+theme_override_colors/font_selected_color = Color(0.54, 0.31, 0.85, 1)
+theme_override_colors/font_unselected_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_colors/font_hovered_color = Color(0.54, 0.31, 0.85, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/tab_selected = SubResource("StyleBoxFlat_tab_on")
+theme_override_styles/tab_unselected = SubResource("StyleBoxFlat_tab_off")
+theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_on")
+theme_override_styles/panel = SubResource("StyleBoxFlat_page")
+current_tab = 0
+
+[node name="Baatein" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
+bbcode_enabled = true
+scroll_following = true
+theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 18
+metadata/_tab_index = 0
+
+[node name="Controls" type="ScrollContainer" parent="Root/Center/Notebook/Rows/Tabs"]
+visible = false
+metadata/_tab_index = 1
+
+[node name="Keys" type="GridContainer" parent="Root/Center/Notebook/Rows/Tabs/Controls"]
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Task and Tools" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
+visible = false
+bbcode_enabled = true
+theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 20
+metadata/_tab_index = 2
+
+[node name="Footer" type="Label" parent="Root/Center/Notebook/Rows"]
+theme_override_colors/font_color = Color(0.54, 0.31, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "TAB or ESC: close    |    Left / Right arrow: turn the page"
+horizontal_alignment = 2

@@ -31,7 +31,15 @@ func _run() -> void:
 	await _test_dialogue_data()
 	await _test_sounds_load()
 	await _test_tts_fallback()
+	await _test_settings_save_load()
+	await _test_mute_button()
+	await _test_diary()
 	await _test_pause_menu()
+	await _test_teleport_on_x_only()
+	await _test_jump_forgiveness()
+	await _test_level_gap()
+	await _test_fall_respawn()
+	await _test_ink_identity()
 	await _test_teleport_lock()
 	await _test_long_jump()
 	await _test_flat_paper_2d()
@@ -247,7 +255,7 @@ func _test_dialogue_data() -> void:
 func _test_sounds_load() -> void:
 	print("- every sound and music track loads")
 	var missing: Array[String] = []
-	for sound: String in SoundSystem.SFX_NAMES:
+	for sound: String in SoundSystem.all_sound_names():
 		var stream: AudioStream = Sound.stream(sound)
 		if stream == null or stream.get_length() <= 0.0:
 			missing.append(sound)
@@ -255,7 +263,7 @@ func _test_sounds_load() -> void:
 		var stream: AudioStream = Sound.music_stream(track)
 		if stream == null or stream.get_length() < 10.0:
 			missing.append(track)
-	check(missing.is_empty(), "%d effects + %d tracks load %s" % [SoundSystem.SFX_NAMES.size(), SoundSystem.MUSIC_NAMES.size(), missing])
+	check(missing.is_empty(), "%d effects + %d tracks load %s" % [SoundSystem.all_sound_names().size(), SoundSystem.MUSIC_NAMES.size(), missing])
 	for looped: String in ["room_night", "outside"]:
 		var wav: AudioStreamWAV = Sound.music_stream(looped) as AudioStreamWAV
 		check(wav != null and wav.loop_mode != AudioStreamWAV.LOOP_DISABLED, "music '%s' loops" % looped)
@@ -268,20 +276,258 @@ func _test_sounds_load() -> void:
 
 
 func _test_tts_fallback() -> void:
-	print("- no text-to-speech: the dialogue falls back to typing blips")
+	print("- voices: gibberish babble by default; read-aloud (TTS) is an option that falls back")
+	var fresh: SoundSystem = SoundSystem.new()
+	check(not fresh.read_aloud, "'Read lines aloud' is off by default")
+	fresh.free()
+	var saved: bool = Sound.read_aloud
+	Sound.read_aloud = true
 	Voice.force_unavailable = true
-	check(not Voice.is_enabled(), "voice reports it is off")
+	check(not Voice.is_enabled(), "no TTS on this machine: read-aloud reports off")
 	check(not Voice.speak("Chhotu", "Hello didi!"), "speak() says it did not speak")
 	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
 	add_child(box)
-	var lines: Array[Dictionary] = [{"speaker": "Chhotu", "text": "Bounce bounce bounce!"}]
+	var lines: Array[Dictionary] = [{"speaker": "Chhotu", "text": "Bounce bounce bounce, didi!"}]
 	box.start(lines)
-	check(box.voice_mode() == "blips", "the line uses blips")
-	await _frames(10)
-	check(box.is_typing() or box.index == 0, "and still types out")
+	check(box.voice_mode() == "babble", "the line babbles instead")
+	await _frames(40)
+	check(box.syllables_played == 4, "one syllable per word (%d of 4)" % box.syllables_played)
+	check(Sound.play_syllable("chhotu", "didi") == "voice_chhotu_i", "Chhotu's 'didi' uses his 'i' syllable")
+	check(Sound.play_syllable("ira", "Chalo") == "voice_ira_a", "Ira's 'Chalo' uses her 'a' syllable")
 	box.queue_free()
 	Voice.force_unavailable = false
+	Sound.read_aloud = saved
 	await _settle()
+
+
+func _test_settings_save_load() -> void:
+	print("- sound settings are saved to a file and loaded back")
+	var real_path: String = Sound.settings_path
+	Sound.settings_path = "user://test_settings.cfg"
+	Sound.set_music_volume(0.25)
+	Sound.set_sfx_volume(0.35)
+	Sound.set_voice_volume(0.45)
+	Sound.set_read_aloud(true)
+	check(FileAccess.file_exists(Sound.settings_path), "a change writes the file at once")
+	Sound.music_volume = 1.0
+	Sound.sfx_volume = 1.0
+	Sound.voice_volume = 1.0
+	Sound.read_aloud = false
+	Sound.load_settings()
+	check(is_equal_approx(Sound.music_volume, 0.25) and is_equal_approx(Sound.sfx_volume, 0.35), "music and effects come back")
+	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.read_aloud, "voice volume and read-aloud come back")
+	var bus: int = AudioServer.get_bus_index("Music")
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bus)), 0.25), "...and are applied to the Music bus")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))
+	Sound.settings_path = real_path
+	Sound.load_settings()
+
+
+func _test_mute_button() -> void:
+	print("- the speaker button (and M) mute and unmute")
+	var was: bool = Sound.muted
+	var button: Button = Sound.speaker_button()
+	check(button != null and button.is_visible_in_tree(), "speaker button is on screen")
+	Sound.set_muted(false)
+	button.pressed.emit()
+	check(Sound.muted and AudioServer.is_bus_mute(0), "a click mutes everything")
+	button.pressed.emit()
+	check(not Sound.muted and not AudioServer.is_bus_mute(0), "another click unmutes")
+	var m: InputEventAction = InputEventAction.new()
+	m.action = "mute"
+	m.pressed = true
+	Sound._unhandled_input(m)
+	check(Sound.muted, "M mutes too")
+	Sound.set_muted(was)
+
+
+func _test_diary() -> void:
+	print("- Yaadon ki Diary (TAB) lists every line heard, the controls, task and tools")
+	Story.reset()
+	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
+	add_child(box)
+	var lines: Array[Dictionary] = [
+		{"speaker": "Chhotu", "text": "Hello didi, I'm Chhotu!"},
+		{"speaker": "Ira", "text": "A worm... from my mirror?"},
+	]
+	box.start(lines)
+	for i: int in 4:
+		box.advance()
+	check(Story.heard.size() == 2, "both lines were written down (%d)" % Story.heard.size())
+	Story.learn("keede")
+	Story.set_task("TASK: Find your 8 Yaadein (3/8)")
+	var tab: InputEventAction = InputEventAction.new()
+	tab.action = "diary"
+	tab.pressed = true
+	Diary._unhandled_input(tab)
+	check(Diary.is_open() and get_tree().paused, "TAB opens the Diary and pauses")
+	var heard_page: String = Diary.page_text(DiaryBook.PAGE_BAATEIN)
+	check(heard_page.contains("Hello didi, I'm Chhotu!") and heard_page.contains("from my mirror?"), "page 1 lists the lines")
+	check(Diary.page_text(DiaryBook.PAGE_CONTROLS).contains("Tez-Keeda teleport"), "page 2 lists the controls")
+	var task_page: String = Diary.page_text(DiaryBook.PAGE_TASK)
+	check(task_page.contains("(3/8)") and task_page.contains("WHERE") and task_page.contains("later"), "page 3: task, Keede learned, Kaal-Ghadi for later")
+	Diary._unhandled_input(tab)
+	check(not Diary.is_open() and not get_tree().paused, "TAB again closes it and unpauses")
+	box.queue_free()
+	Story.reset()
+	await _settle()
+
+
+func _test_teleport_on_x_only() -> void:
+	print("- Tez-Keeda is X (and right mouse) only; SHIFT is only the long jump")
+	var teleport_keys: Array[int] = []
+	var has_right_mouse: bool = false
+	for event: InputEvent in InputMap.action_get_events("teleport"):
+		if event is InputEventKey:
+			teleport_keys.append((event as InputEventKey).physical_keycode)
+		elif event is InputEventMouseButton:
+			has_right_mouse = has_right_mouse or (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT
+	check(teleport_keys == [KEY_X] and has_right_mouse, "teleport = X + right mouse")
+	var shift_actions: Array[String] = []
+	for action: StringName in InputMap.get_actions():
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_SHIFT:
+				shift_actions.append(str(action))
+	check(shift_actions == ["long_jump"], "SHIFT does one thing: %s" % [shift_actions])
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	await _settle()
+	await get_tree().process_frame  # a simulated press counts as "just pressed" in this frame
+	Input.action_press("long_jump")
+	ira._physics_process(1.0 / 60.0)
+	Input.action_release("long_jump")
+	check(ira.global_position.z > -0.5 and ira.is_teleport_ready(), "tapping SHIFT does not teleport")
+	Input.action_press("teleport")
+	ira._physics_process(1.0 / 60.0)
+	Input.action_release("teleport")
+	check(ira.global_position.z < -2.5, "X teleports (z = %.2f)" % ira.global_position.z)
+	var threads: int = 0
+	for child: Node in world.get_children():
+		threads += 1 if child is InkThread else 0
+	check(threads == 1, "...and sews an ink thread from where she was")
+	await _free(world)
+
+
+func _test_jump_forgiveness() -> void:
+	print("- coyote time and jump buffer")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(4, 1, 4), Vector3(0, -0.5, 0))  # a small platform: edge at z = -2
+	_add_block(world, Vector3(4, 1, 4), Vector3(0, -3.5, -8))  # far below, to land on later
+	var ira: Ira = _add_ira(world, Vector3(0, 0, 0))
+	await _settle()
+	var left_edge_at: int = -1
+	var kind: String = ""
+	for i: int in 120:  # run off the edge, press jump 4 frames (0.067 s) after leaving it
+		var press: bool = left_edge_at >= 0 and i == left_edge_at + 4
+		var started: String = ira.move_with_input(Vector2(0, 1), press, 1.0 / 60.0)
+		if not started.is_empty():
+			kind = started
+			break
+		await get_tree().physics_frame
+		if left_edge_at < 0 and not ira.is_on_floor():
+			left_edge_at = i
+	check(kind == "jump", "a jump just after running off the edge still works (coyote)")
+	ira.global_position = Vector3(0, 0.6, 0)
+	ira.velocity = Vector3.ZERO
+	await _settle()
+	var buffered: String = ""
+	var pressed_at: int = -1
+	for i: int in 120:  # falling onto the platform: press jump a few frames before touching down
+		var press: bool = pressed_at < 0 and ira.global_position.y < 0.2 and ira.velocity.y < 0.0
+		if press:
+			pressed_at = i
+		var started: String = ira.move_with_input(Vector2.ZERO, press, 1.0 / 60.0)
+		if not started.is_empty():
+			buffered = started
+			break
+		await get_tree().physics_frame
+	check(buffered == "jump" and pressed_at >= 0, "SPACE just before landing jumps on landing (buffer)")
+	await _free(world)
+
+
+func _test_level_gap() -> void:
+	print("- the real long-jump gap: long jump makes it, a normal jump does not")
+	for long: bool in [true, false]:
+		DimensionManager.reset()
+		var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+		add_child(level)
+		await _settle()
+		level.call("skip_intro")
+		var ira: Ira = level.get_node("Ira") as Ira
+		ira.set_physics_process(false)
+		ira.global_position = Vector3(0, 0, 1.0)
+		ira.velocity = Vector3.ZERO
+		await _settle()
+		var jumped: bool = false
+		var saw_shadow: bool = false
+		for i: int in 300:
+			var at_edge: bool = not jumped and ira.global_position.z <= -1.6
+			ira.move_with_input(Vector2(0, 1), at_edge, 1.0 / 60.0, long)
+			jumped = jumped or at_edge
+			if jumped:
+				ira.call("_update_shadow")
+				saw_shadow = saw_shadow or ira.landing_shadow().visible
+			await get_tree().physics_frame
+			if jumped and (ira.is_on_floor() or ira.global_position.y < -2.0) and i > 5:
+				break
+		var landed: bool = ira.is_on_floor() and ira.global_position.z < -7.5 and ira.global_position.y > -0.2
+		if long:
+			check(landed, "long jump lands on the far floor (z = %.2f, y = %.2f)" % [ira.global_position.z, ira.global_position.y])
+			check(saw_shadow, "the landing shadow shows while in the air")
+		else:
+			check(not landed and ira.global_position.y < -1.0, "a normal jump falls short (y = %.2f)" % ira.global_position.y)
+		level.queue_free()
+		await _settle()
+	DimensionManager.reset()
+
+
+func _test_fall_respawn() -> void:
+	print("- falling off the world puts Ira back on the last safe spot")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(6, 1, 6), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3(1, 0, 1))
+	await _settle()
+	for i: int in 10:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+		ira.update_safe_spot(0.3)
+	var safe: Vector3 = ira.safe_spot()
+	check(safe.distance_to(Vector3(1, 0, 1)) < 0.1, "safe spot remembered (%s)" % safe)
+	ira.global_position = Vector3(2.9, 0, 1)  # right at the edge: not safe, not remembered
+	for i: int in 5:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+		ira.update_safe_spot(0.3)
+	check(ira.safe_spot().distance_to(safe) < 0.1, "an edge is not a safe spot")
+	ira.global_position = Vector3(10, -7, 1)  # fell off
+	ira.velocity = Vector3(0, -12, 0)
+	check(ira.has_fallen(), "fell off the world")
+	ira.respawn()
+	check(ira.global_position.distance_to(safe) < 0.01 and ira.velocity.is_zero_approx(), "back on the safe spot, standing still")
+	check(ScreenFX.paper_amount() > 0.5, "behind a paper-fade")
+	await _free(world)
+
+
+func _test_ink_identity() -> void:
+	print("- SHUNYA's ink threads: the 3D/2D switch stitches the screen; Ira looks happy for a Yaad")
+	DimensionManager.reset()
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	await _settle()
+	DimensionManager.toggle_flat()
+	check(ScreenFX.is_stitching(), "folding flat starts the ink-thread stitch")
+	for i: int in 45:
+		await get_tree().process_frame
+	check(not ScreenFX.is_stitching(), "...and it is done in well under a second")
+	DimensionManager.toggle_flat()
+	check(ScreenFX.is_stitching(), "unfolding unstitches")
+	var look: IraLook = ira.get_node("Flattener/Visual") as IraLook
+	ira.celebrate()
+	check(look.is_happy(), "picking up a Yaad: happy pose")
+	DimensionManager.reset()
+	await _free(world)
 
 
 func _test_pause_menu() -> void:
@@ -297,7 +543,7 @@ func _test_pause_menu() -> void:
 	menu._unhandled_input(press)
 	check(menu.is_open() and get_tree().paused, "ESC opens it and pauses the game")
 	var rows: String = "\n".join(menu.controls_rows())
-	check(rows.contains("C - Aayam") and rows.contains("Shift - Tap") and rows.contains("M - Mute"), "Controls page lists the keys")
+	check(rows.contains("C - Aayam") and rows.contains("X / Right mouse - Tez-Keeda") and rows.contains("Shift - Hold") and rows.contains("M - Mute"), "Controls page lists the keys")
 	(menu.get_node("Root/Center/Card/Rows/SettingsPage/Music") as HSlider).value = 0.3
 	check(is_equal_approx(Sound.music_volume, 0.3), "the music slider sets the music volume")
 	menu.close()

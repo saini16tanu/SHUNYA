@@ -70,6 +70,19 @@ Performance budget (MacBook Air M2, no fan): 60 FPS cap + VSync, one directional
 2-split shadows (2048 atlas, 20 m distance), no glow / SSAO / SSR. Effects are unshaded shaders or
 emission, not extra lights.
 
+## Identity rules (what makes SHUNYA look and feel like SHUNYA, not like other paper games)
+
+- **Ink, thread and memory** are the visual themes. Things are drawn with ink outlines on cream
+  paper; magic is glowing purple ink *thread* (Chhotu's colour); what matters in the story is
+  *memory* (Yaadein are glowing pages, Vismriti is forgetting: grey, fading, crumbling paper).
+- Effects use thread, not generic sparkles: the 3D <-> 2D switch stitches glowing threads across
+  the screen and pulls the world flat, then unstitches it (`ScreenFX`, under 0.6 s); Tez-Keeda
+  sews a thread from where Ira was to where she lands (`InkThread`).
+- Signature ideas for later chapters: **1D** - Ira on a single thread, only forward/back;
+  **0D** - darkness, only sound; **turning enemies 1D** - flattening a threat into a harmless thread.
+- Purple glow = Chhotu / worm power. Keep it rare so it stays special (Ira's hoodie trim, headphones).
+- Cheap first: effects are 2D lines, unshaded meshes or emission - never extra lights or post FX.
+
 ## Story flow and rules
 
 Title (`scenes/title.tscn`, main scene) -> Ira's room (`ghar_room`: opening scene; teach by doing:
@@ -77,11 +90,15 @@ walk, Tez-Keeda over the torn floor, jump on the bed; then the mirror opens) -> 
 `ghar` ("Ghar ke Bahar": Aayam Chakra lesson on the 2D shelf, long-jump gap, TASK find 8 Yaadein,
 Gehra-Keeda) -> "Chapter 1 complete" card -> title.
 
-- All words live in `data/dialogue.json`: conversations, memories, hints, voices. Every line
-  under 12 words, at most 3 lines per conversation (a test checks).
-- Lines are spoken by macOS text-to-speech (autoload `Voice`); without TTS the box types with blips.
-- Keys: tap SHIFT (or X) = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~6.8 m;
-  a normal jump is ~4 m), C = Aayam Chakra (locked until Chhotu teaches it outside).
+- All words live in `data/dialogue.json`: conversations, memories, hints, voices, tools. Every
+  line under 12 words, at most 3 lines per conversation (a test checks).
+- Characters babble: one synthesized syllable per word (Chhotu high, Ira softer). Settings >
+  "Read lines aloud" switches to macOS text-to-speech (off by default).
+- Every line heard, the task and the tools learned go to autoload `Story`; TAB opens the Diary.
+- Keys: X / right mouse = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~7.3 m; a
+  normal jump is ~4.2 m, the gap is 5.5 m), C = Aayam Chakra (locked until Chhotu teaches it
+  outside), left-mouse drag or Q/E = camera, TAB diary, ESC pause, M or the speaker button = mute.
+- Jumps forgive: coyote time and jump buffer 0.12 s. Falling off = back to the last safe spot.
 - 2D is "flat paper": blocks from `DimensionSystem.FLAT_FRONT` in front of Ira's plane to
   `FLAT_BEHIND` behind it are solid for her (and that is all the 2D camera shows).
 
@@ -92,13 +109,18 @@ Gehra-Keeda) -> "Chapter 1 complete" card -> title.
 | `scenes/title.tscn`, `scripts/title_screen.gd` | `TitleScreen`, any key starts |
 | `scenes/levels/ghar_room.tscn`, `scripts/ghar_room.gd` | Ira's room at night: opening scene (hold ENTER skips), tutorial steps, portal |
 | `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | "Ghar ke Bahar": 2D tutorial (Seedhi + Unchi Shelf), long-jump gap, 8 Yaadein, Vismriti edges, Gehra-Keeda |
-| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: walk, jump, long jump, teleport (can be locked), flat-paper 2D, footsteps |
-| `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks); side view + orthographic in 2D |
+| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: walk, jump, long jump, teleport (can be locked), coyote/buffer, landing shadow, safe respawn, flat-paper 2D |
+| `scripts/ira_look.gd` | `IraLook`: the gamer-girl look built from shapes, and her little animations |
+| `scripts/story.gd` | autoload `Story` (`StoryState`): lines heard, tools learned, current task |
+| `scenes/diary.tscn`, `scripts/diary.gd` | autoload `Diary` (`DiaryBook`): Yaadon ki Diary (TAB) |
+| `scenes/screen_fx.tscn`, `scripts/screen_fx.gd` | autoload `ScreenFX` (`ScreenEffects`): ink-thread stitch, paper fade |
+| `scripts/ink_thread.gd` | `InkThread`: the teleport's sewn thread |
+| `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks), Q/E + left-mouse drag; side view + orthographic in 2D |
 | `scripts/chhotu.gd` | Chhotu (visual only): follows Ira, or "free" in the opening scene until `join()` |
 | `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, spoken (or blips), ENTER to continue |
 | `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: conversations, memories, hints, speaker colours, voices |
-| `scripts/sound.gd` | autoload `Sound` (`SoundSystem`): effects pool, music cross-fade, volumes, mute, settings file, `quit_game()` |
-| `scripts/voice.gd` | autoload `Voice` (`VoiceSystem`): text-to-speech per speaker, fallback detection |
+| `scripts/sound.gd` | autoload `Sound` (`SoundSystem`): effects, babble syllables, music cross-fade, volumes, speaker button, user://settings.cfg, `quit_game()` |
+| `scripts/voice.gd` | autoload `Voice` (`VoiceSystem`): babble vs read-aloud (TTS) per speaker |
 | `tools/make_audio.py` | makes every `art/sfx/*.wav` and `art/music/*.wav` (stdlib Python, loops via WAV smpl chunk) |
 | `scripts/mirror.gd` | `Mirror`: whole -> cracked -> portal (a `Wormhole`) |
 | `scripts/wormhole.gd` | `Wormhole`: swirling oval (`art/wormhole.gdshader`), walk-in area, hum |

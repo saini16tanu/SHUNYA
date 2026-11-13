@@ -301,6 +301,56 @@ def make_sfx():
     write(os.path.join(out, "chapter_end.wav"), mix(*[(music_box(f, 2.5), 0.18 * k, 1.0) for k, f in enumerate(chord)]), peak=0.7)
 
 
+# ---- gibberish voices ("babble") ---------------------------------------------------------------
+
+def resonator(sig, freq, bandwidth):
+    """Two-pole resonant band-pass (a vowel formant)."""
+    r = math.exp(-math.pi * bandwidth / SR)
+    c1 = 2.0 * r * math.cos(TAU * freq / SR)
+    c2 = -r * r
+    gain = 1.0 - r
+    out, y1, y2 = [], 0.0, 0.0
+    for x in sig:
+        y = gain * x + c1 * y1 + c2 * y2
+        out.append(y)
+        y2, y1 = y1, y
+    return out
+
+
+VOWELS = {"a": (800, 1250), "e": (480, 1900), "i": (310, 2350), "o": (520, 920), "u": (360, 760)}
+
+
+def syllable(f0, vowel, seconds, glide, breath):
+    """One cute syllable: a buzzy pulse train at pitch f0 (gliding by `glide`), shaped by the two
+    formants of `vowel`, with a quick soft attack and a short tail - Animal Crossing style."""
+    f1, f2 = VOWELS[vowel]
+    src, p = [], 0.0
+    total = n(seconds)
+    for i in range(total):
+        t = i / total
+        f = f0 * (1.0 + glide * (t - 0.3))
+        p += f / SR
+        src.append(2.0 * (p % 1.0) - 1.0)  # sawtooth: rich in harmonics for the formants to shape
+    src = [x + breath * rng.uniform(-1.0, 1.0) for x in src]
+    voiced = [a + 0.7 * b for a, b in zip(resonator(src, f1, 90), resonator(src, f2, 120))]
+    shaped = []
+    for i, x in enumerate(voiced):
+        t = i / SR
+        attack = min(t / 0.008, 1.0)
+        release = min((seconds - t) / 0.03, 1.0)
+        shaped.append(x * attack * max(release, 0.0))
+    return lowpass(shaped, 5000)
+
+
+def make_babble():
+    """Per-character syllable banks. Chhotu: high, quick, bubbly (pitch hops up). Ira: softer, lower."""
+    print("babble:")
+    out = os.path.join(ROOT, "sfx")
+    for who, f0, seconds, glide, breath in [("chhotu", 560.0, 0.085, 0.35, 0.02), ("ira", 270.0, 0.11, -0.12, 0.05)]:
+        for vowel in "aeiou":
+            write(os.path.join(out, "voice_%s_%s.wav" % (who, vowel)), syllable(f0, vowel, seconds, glide, breath), peak=0.6)
+
+
 # ---- music -------------------------------------------------------------------------------------
 
 def make_room_night():
@@ -368,3 +418,4 @@ if __name__ == "__main__":
     print("music:")
     make_room_night()
     make_outside()
+    make_babble()  # last, so it doesn't shift the random numbers the music uses

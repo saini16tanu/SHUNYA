@@ -42,6 +42,7 @@ func _ready() -> void:
 		_yaadein_total += 1
 		yaad.collected.connect(_on_yaad_collected.bind(yaad))
 	_hud.ira = _ira
+	Story.learn("keede")  # she arrives with Tez-Keeda
 	_hud.set_yaadein(0, _yaadein_total)
 	_hud.set_task(Hud.yaadein_task(0, _yaadein_total))
 	_gehra.ira_entered.connect(_on_gehra_entered)
@@ -83,6 +84,7 @@ func skip_intro() -> void:
 func _finish_arrival() -> void:
 	phase = Phase.PLAY
 	aayam_unlocked = true
+	Story.learn("aayam")
 	_ira.controls_locked = false
 	_hud.show_hint(DialogueData.hint("aayam"))
 
@@ -143,6 +145,7 @@ func _on_yaad_collected(yaad: Yaad) -> void:
 	_yaadein_collected += 1
 	_hud.set_yaadein(_yaadein_collected, _yaadein_total)
 	_hud.set_task(Hud.yaadein_task(_yaadein_collected, _yaadein_total))
+	_ira.celebrate()
 	var memory: Dictionary = DialogueData.memory(_yaadein_collected - 1)
 	_hud.show_memory(str(memory["text"]), str(memory["doodle"]))
 	if yaad == _shelf_yaad:

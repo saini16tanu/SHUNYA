@@ -2,8 +2,9 @@ class_name DialogueBox
 extends CanvasLayer
 ## Paper dialogue box at the bottom of the screen: speaker name + text that types out letter by
 ## letter. ENTER (action "advance") first finishes the line, then goes to the next one.
-## Each line is also spoken (autoload Voice, text-to-speech). Without a voice - no TTS, or voices
-## switched off - the typing makes little blips instead, pitched per speaker.
+## While a line types, each word makes one little gibberish syllable in the speaker's voice
+## (Chhotu high and bubbly, Ira softer). With Settings > "Read lines aloud", text-to-speech reads
+## the line instead. Every line shown is written into the Diary (autoload Story).
 ##
 ##     dialogue_box.start(DialogueData.conversation("opening_wish"))
 ##     await dialogue_box.finished
@@ -21,9 +22,10 @@ var index: int = -1
 var _shown: float = 0.0  ## letters typed so far (fractional, grows with time)
 var _waited: float = 0.0
 var _time: float = 0.0
-var _spoken: bool = false  ## this line is being spoken by TTS (so no blips)
-var _blip_wait: float = 0.0
-var _blip_pitch: float = 1.0
+var _spoken: bool = false  ## this line is being read aloud by TTS (so no babble)
+var _babble: String = ""
+var _babble_pitch: float = 1.0
+var syllables_played: int = 0  ## babble syllables for the current line (tests read it)
 
 @onready var _panel: Control = $Panel
 @onready var _name: Label = $Panel/Margin/Rows/Name
@@ -73,9 +75,9 @@ func stop() -> void:
 	_close()
 
 
-## "voice" when the current line is spoken by TTS, "blips" when it falls back to typing blips.
+## "voice" when the current line is read aloud by TTS, "babble" when it babbles word by word.
 func voice_mode() -> String:
-	return "voice" if _spoken else "blips"
+	return "voice" if _spoken else "babble"
 
 
 func _next_line() -> void:
@@ -90,8 +92,11 @@ func _next_line() -> void:
 	_text.visible_characters = 0
 	_shown = 0.0
 	_waited = 0.0
-	_blip_pitch = float(DialogueData.voice_settings(_name.text).get("blip", 1.0))
+	_babble = Voice.babble_of(_name.text)
+	_babble_pitch = Voice.babble_pitch(_name.text)
+	syllables_played = 0
 	_spoken = Voice.speak(_name.text, _text.text)
+	Story.hear(_name.text, _text.text)
 	line_started.emit(index)
 
 
@@ -111,7 +116,7 @@ func _process(delta: float) -> void:
 		var before: int = _text.visible_characters
 		_shown += letters_per_second * delta
 		_text.visible_characters = mini(floori(_shown), _text.text.length())
-		_blip(before, delta)
+		_babble_words(before)
 		if _text.visible_characters >= _text.text.length():
 			_text.visible_characters = -1  # -1 = all letters
 	elif auto_advance_seconds > 0.0 and not (_spoken and Voice.is_speaking()):
@@ -123,16 +128,17 @@ func _process(delta: float) -> void:
 	_more.modulate.a = 0.55 + 0.45 * sin(_time * 5.0)
 
 
-## Fallback voice: a short blip every few letters (not on spaces), pitched per speaker.
-func _blip(before: int, delta: float) -> void:
-	_blip_wait -= delta
-	if _spoken or _blip_wait > 0.0 or _text.visible_characters <= before:
+## Babble: when the typing reaches the first letter of a word, that word "says" one syllable.
+func _babble_words(before: int) -> void:
+	if _spoken:
 		return
-	var letter: String = _text.text.substr(_text.visible_characters - 1, 1)
-	if letter == " " or letter == "." or letter == ",":
-		return
-	Sound.play("blip", _blip_pitch * randf_range(0.94, 1.06), -10.0)
-	_blip_wait = 0.065
+	var text: String = _text.text
+	for i: int in range(maxi(before, 0), mini(_text.visible_characters, text.length())):
+		var starts_word: bool = text[i] != " " and (i == 0 or text[i - 1] == " ")
+		if starts_word:
+			var end: int = text.find(" ", i)
+			Sound.play_syllable(_babble, text.substr(i, (end if end >= 0 else text.length()) - i), _babble_pitch)
+			syllables_played += 1
 
 
 func _unhandled_input(event: InputEvent) -> void:

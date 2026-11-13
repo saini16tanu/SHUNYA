@@ -84,3 +84,11 @@ static func conversation_ids() -> Array[String]:
 
 static func word_count(text: String) -> int:
 	return text.split(" ", false).size()
+
+
+## A tool's diary entry: {"name", "axis", "text", "locked"} from "tools" in the file.
+static func tool_info(tool_id: String) -> Dictionary:
+	var info: Variant = data().get("tools", {}).get(tool_id, {})
+	var entry: Dictionary = info if info is Dictionary else {}
+	return {"name": str(entry.get("name", tool_id)), "axis": str(entry.get("axis", "")),
+		"text": str(entry.get("text", "")), "locked": str(entry.get("locked", "Not found yet."))}

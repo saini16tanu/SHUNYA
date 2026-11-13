@@ -1,26 +1,18 @@
 class_name PauseMenu
 extends CanvasLayer
-## ESC pause menu: Resume, Controls (every key, read from GameInput), Settings (voices on/off,
-## music and effects volume, mute) and Quit. Pauses the whole game tree while open; this node keeps
-## running (process_mode Always).
-
-## What each action does, in the order the Controls page lists them.
-const ACTION_NAMES: Array[Array] = [
-	["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
-	["move_right", "Walk right"], ["jump", "Jump"], ["dash", "Tap: Tez-Keeda teleport"],
-	["teleport", "Tez-Keeda teleport"], ["dimension", "Aayam Chakra (3D / 2D)"],
-	["camera_left", "Turn camera left"], ["camera_right", "Turn camera right"],
-	["advance", "Next line (hold: skip)"], ["pause", "Pause"], ["mute", "Mute"], ["toggle_fps", "FPS counter"],
-]
+## ESC pause menu: Resume, Diary, Controls (every key, from GameInput), Settings (music, effects
+## and voice volume, read lines aloud, mute - all saved at once) and Quit. Pauses the whole game
+## tree while open; this node keeps running (process_mode Always).
 
 @onready var _main: Control = $Root/Center/Card/Rows/Main
 @onready var _controls_page: Control = $Root/Center/Card/Rows/ControlsPage
 @onready var _settings_page: Control = $Root/Center/Card/Rows/SettingsPage
 @onready var _keys: GridContainer = $Root/Center/Card/Rows/ControlsPage/Keys
 @onready var _resume: Button = $Root/Center/Card/Rows/Main/Resume
-@onready var _voice: CheckButton = $Root/Center/Card/Rows/SettingsPage/Voice
+@onready var _read_aloud: CheckButton = $Root/Center/Card/Rows/SettingsPage/ReadAloud
 @onready var _music: HSlider = $Root/Center/Card/Rows/SettingsPage/Music
 @onready var _effects: HSlider = $Root/Center/Card/Rows/SettingsPage/Effects
+@onready var _voice_volume: HSlider = $Root/Center/Card/Rows/SettingsPage/VoiceVolume
 @onready var _mute: CheckButton = $Root/Center/Card/Rows/SettingsPage/Mute
 
 
@@ -30,16 +22,18 @@ func _ready() -> void:
 	($Root/Center/Card/Rows/Main/Controls as Button).pressed.connect(_show_page.bind(_controls_page))
 	($Root/Center/Card/Rows/Main/Settings as Button).pressed.connect(_show_page.bind(_settings_page))
 	($Root/Center/Card/Rows/Main/Quit as Button).pressed.connect(_quit)
+	($Root/Center/Card/Rows/Main/Diary as Button).pressed.connect(_open_diary)
 	($Root/Center/Card/Rows/ControlsPage/Back as Button).pressed.connect(_show_page.bind(_main))
 	($Root/Center/Card/Rows/SettingsPage/Back as Button).pressed.connect(_show_page.bind(_main))
-	_voice.toggled.connect(func(on: bool) -> void: Sound.set_voice_on(on))
+	_read_aloud.toggled.connect(func(on: bool) -> void: Sound.set_read_aloud(on))
 	_music.value_changed.connect(func(value: float) -> void: Sound.set_music_volume(value))
 	_effects.value_changed.connect(func(value: float) -> void: Sound.set_sfx_volume(value))
-	_mute.toggled.connect(func(on: bool) -> void:
-		if on != Sound.muted:
-			Sound.toggle_mute())
+	_voice_volume.value_changed.connect(func(value: float) -> void: Sound.set_voice_volume(value))
+	_mute.toggled.connect(func(on: bool) -> void: Sound.set_muted(on))
 	Sound.settings_changed.connect(_read_settings)
-	_voice.disabled = not Voice.is_available()
+	_read_aloud.disabled = not Voice.is_available()
+	if _read_aloud.disabled:
+		_read_aloud.text += " - not on this computer"
 	_fill_keys()
 	_read_settings()
 	for button: BaseButton in find_children("*", "BaseButton", true, false):
@@ -69,22 +63,13 @@ func is_open() -> bool:
 ## Text of the Controls page, one "keys - what it does" row per action (tests read it).
 func controls_rows() -> Array[String]:
 	var rows: Array[String] = []
-	for pair: Array in ACTION_NAMES:
-		rows.append("%s - %s" % [keys_for(str(pair[0])), str(pair[1])])
+	for row: Array in GameInput.controls_rows():
+		rows.append("%s - %s" % [row[0], row[1]])
 	return rows
 
 
-static func keys_for(action: String) -> String:
-	var names: Array[String] = []
-	for key: Key in GameInput.KEYS.get(action, []):
-		var key_name: String = OS.get_keycode_string(key)
-		names.append({"Up": "Up arrow", "Down": "Down arrow", "Left": "Left arrow", "Right": "Right arrow",
-			"Kp Enter": "Keypad Enter", "Escape": "ESC"}.get(key_name, key_name))
-	return " / ".join(names)
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("pause") or event.is_echo():
+	if not event.is_action_pressed("pause") or event.is_echo() or Diary.is_open():
 		return
 	get_viewport().set_input_as_handled()
 	if not visible:
@@ -104,9 +89,9 @@ func _show_page(page: Control) -> void:
 
 
 func _fill_keys() -> void:
-	for pair: Array in ACTION_NAMES:
+	for pair: Array in GameInput.controls_rows():
 		var keys: Label = Label.new()
-		keys.text = keys_for(str(pair[0]))
+		keys.text = str(pair[0])
 		keys.add_theme_color_override("font_color", Color(0.54, 0.31, 0.85))
 		keys.add_theme_font_size_override("font_size", 18)
 		var what: Label = Label.new()
@@ -117,10 +102,16 @@ func _fill_keys() -> void:
 
 
 func _read_settings() -> void:
-	_voice.set_pressed_no_signal(Sound.voice_on)
+	_read_aloud.set_pressed_no_signal(Sound.read_aloud)
 	_music.set_value_no_signal(Sound.music_volume)
 	_effects.set_value_no_signal(Sound.sfx_volume)
+	_voice_volume.set_value_no_signal(Sound.voice_volume)
 	_mute.set_pressed_no_signal(Sound.muted)
+
+
+## The Diary opens on top; closing it comes back here (still paused).
+func _open_diary() -> void:
+	Diary.open()
 
 
 func _quit() -> void:

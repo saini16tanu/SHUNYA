@@ -1,11 +1,12 @@
 class_name VoiceSystem
 extends Node
-## Autoload "Voice": speaks dialogue lines with the computer's own text-to-speech voices
-## (macOS voices, nothing downloaded). Each speaker gets a voice, pitch and speed from
-## data/dialogue.json ("voices"): Chhotu high and quick, Ira natural.
+## Autoload "Voice": how characters "talk".
 ##
-## If TTS is missing (headless runs, a machine without voices) or switched off in Settings,
-## speak() returns false and the dialogue box falls back to typing blips.
+## By default they babble: one tiny synthesized syllable per word (Sound.play_syllable), like
+## Animal Crossing - Chhotu high and bubbly, Ira softer and lower ("babble" in data/dialogue.json).
+## With Settings > "Read lines aloud" on, lines are spoken by the computer's text-to-speech voices
+## instead (macOS voices, nothing downloaded; "prefer"/"pitch"/"rate" in the same file). If TTS is
+## missing (headless, no voices) speak() returns false and everyone babbles.
 
 var force_unavailable: bool = false  ## tests set this to check the fallback
 
@@ -24,9 +25,31 @@ func is_available() -> bool:
 	return _available and not force_unavailable
 
 
-## True when lines will really be spoken (TTS works and the player has voices on, not muted).
+## True when lines will be read aloud by TTS (it works, the player turned it on, not muted).
 func is_enabled() -> bool:
-	return is_available() and Sound.voice_on and not Sound.muted and Sound.sfx_volume > 0.001
+	return is_available() and Sound.read_aloud and not Sound.muted and Sound.voice_volume > 0.001
+
+
+## Which babble syllables a speaker uses ("chhotu" / "ira"), from data/dialogue.json.
+static func babble_of(speaker: String) -> String:
+	return str(DialogueData.voice_settings(speaker).get("babble", speaker.to_lower()))
+
+
+static func babble_pitch(speaker: String) -> float:
+	return float(DialogueData.voice_settings(speaker).get("babble_pitch", 1.0))
+
+
+## A whole line on its own (no dialogue box, e.g. a memory flash): read aloud, or babbled word by
+## word. Returns "voice" or "babble".
+func say(speaker: String, text: String) -> String:
+	if speak(speaker, text):
+		return "voice"
+	var words: PackedStringArray = text.split(" ", false)
+	for i: int in words.size():
+		if i > 0:
+			await get_tree().create_timer(0.13).timeout
+		Sound.play_syllable(babble_of(speaker), words[i], babble_pitch(speaker))
+	return "babble"
 
 
 ## Speaks `text` as `speaker`, cutting off any line still being spoken. False = not spoken.
@@ -37,7 +60,7 @@ func speak(speaker: String, text: String) -> bool:
 	var voice_id: String = str(_voice_ids.get(speaker, _voice_ids.get("", "")))
 	if voice_id.is_empty():
 		return false
-	DisplayServer.tts_speak(_spoken_text(text), voice_id, int(Sound.sfx_volume * 100.0),
+	DisplayServer.tts_speak(_spoken_text(text), voice_id, int(Sound.voice_volume * 100.0),
 		float(settings.get("pitch", 1.0)), float(settings.get("rate", 1.0)), 0, true)
 	return true
 

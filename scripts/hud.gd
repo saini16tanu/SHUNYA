@@ -34,6 +34,8 @@ func show_yaadein(shown: bool) -> void:
 func set_task(text: String) -> void:
 	_task.text = text
 	_task.visible = not text.is_empty()
+	if not text.is_empty():
+		Story.set_task(text)  # the Diary shows it too
 
 
 func task_text() -> String:
@@ -61,7 +63,7 @@ func show_memory(text: String, doodle: String, seconds: float = 3.2) -> void:
 	_memory_tween.chain().tween_interval(seconds)
 	_memory_tween.chain().tween_property(_memory, "modulate:a", 0.0, 0.5)
 	_memory_tween.chain().tween_callback(_memory.hide)
-	Voice.speak("Ira", text)
+	Voice.say("Ira", text)
 
 
 func memory_text() -> String:

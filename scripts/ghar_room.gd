@@ -4,7 +4,7 @@ extends Node3D
 ## 1. Opening scene: Ira wishes she were someone else, the mirror cracks, Chhotu falls out, they
 ##    talk, he joins her and gives her Tez-Keeda. Then Vismriti tears a strip out of the floor.
 ##    ENTER = next line, hold ENTER = skip.
-## 2. Teach by doing: walk -> Tez-Keeda (tap SHIFT) across the torn gap -> jump on the bed.
+## 2. Teach by doing: walk -> Tez-Keeda (X) across the torn gap -> jump on the bed.
 ## 3. Then the mirror becomes a wormhole; walking in loads the outdoor level.
 ## Every word comes from data/dialogue.json. Music: the calm night theme.
 
@@ -92,6 +92,7 @@ func _play_opening() -> void:
 	if not is_opening():
 		return
 	_ira.unlock_teleport()  # the gift comes with Chhotu's first line about it
+	Story.learn("keede")
 	await _say("opening_gift")
 	if not is_opening():
 		return
@@ -117,6 +118,7 @@ func skip_opening() -> void:
 	_chhotu.visible = true
 	_chhotu.join(_ira)
 	_ira.unlock_teleport()
+	Story.learn("keede")
 	_tear_floor(false)
 	if is_instance_valid(_torn_page) and not _torn_page.is_queued_for_deletion():
 		_torn_page.queue_free()  # a tear that was still falling when the scene was skipped
@@ -254,7 +256,14 @@ func _set_step(new_step: Step) -> void:
 		return
 	step = new_step
 	var ids: Dictionary = {Step.MOVE: "move", Step.TELEPORT: "teleport", Step.JUMP: "jump", Step.PORTAL: "portal"}
+	var tasks: Dictionary = {
+		Step.MOVE: "TASK: Help Chhotu. Follow the hints",
+		Step.TELEPORT: "TASK: Tez-Keeda across the torn floor (X)",
+		Step.JUMP: "TASK: Jump up on your bed",
+		Step.PORTAL: "TASK: Walk into the mirror wormhole",
+	}
 	_hud.show_hint(DialogueData.hint(str(ids.get(step, ""))))
+	_hud.set_task(str(tasks.get(step, "")))
 	if step == Step.PORTAL:
 		_mirror.open_portal()
 		_dialogue.start(DialogueData.conversation("room_portal"))

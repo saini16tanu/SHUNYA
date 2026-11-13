@@ -4,7 +4,11 @@ extends CharacterBody3D
 ## becomes a flat paper cutout in 2D (Aayam Chakra). Movement and teleport are plain functions that
 ## take their input as arguments, so the tests can call them without a keyboard.
 ##
-## Keys: tap SHIFT (or X) = Tez-Keeda; hold SHIFT while running + SPACE = long jump.
+## Keys: X (or right mouse) = Tez-Keeda; hold SHIFT while running + SPACE = long jump.
+## Jumps are forgiving: coyote time (a jump still works just after running off an edge) and a jump
+## buffer (SPACE pressed just before landing jumps on landing). A landing shadow (dark disc with a
+## purple ring) shows where she will come down. Falling off the world puts her back on the last
+## safe spot behind a quick paper-fade. Her look and little animations are in IraLook.
 ##
 ## 2D is "flat paper": while flat, her collider is stretched along the depth axis (from
 ## FLAT_FRONT in front of her plane to FLAT_BEHIND behind it - exactly what the 2D camera shows),
@@ -12,12 +16,18 @@ extends CharacterBody3D
 ## lands on the block she was standing on.
 
 signal teleported(from: Vector3, to: Vector3)
+signal respawned
 
 const BURST: PackedScene = preload("res://scenes/teleport_burst.tscn")
 const TELEPORT_STEP: float = 0.05  ## metres between the free-space checks of one teleport
 const FLOOR_LIFT: float = 0.06  ## checks float this high, so the floor never counts as a wall
 const FLAT_THICKNESS: float = 0.08  ## how thick she looks in 2D (1 = normal)
-const DASH_TAP_SECONDS: float = 0.3  ## SHIFT let go faster than this (and no long jump) = teleport
+const COYOTE_SECONDS: float = 0.12  ## a jump still works this long after leaving an edge
+const JUMP_BUFFER_SECONDS: float = 0.12  ## SPACE this long before landing still jumps
+const SAFE_EVERY: float = 0.25  ## seconds between "last safe spot" checks
+const SAFE_MARGIN: float = 0.45  ## a safe spot has ground this far round it on every side
+const FALL_BELOW_SAFE: float = 6.0  ## this far under the last safe spot = fell off the world
+const SHADOW_MATERIAL: Material = preload("res://art/landing_shadow.tres")
 const STEP_EVERY: float = 0.6  ## metres between footsteps
 
 @export var camera_rig: CameraRig  ## gives "forward" for movement; empty in tests (= looking along -Z)
@@ -30,9 +40,10 @@ const STEP_EVERY: float = 0.6  ## metres between footsteps
 @export var fall_limit_y: float = -15.0
 ## Tez-Keeda is Chhotu's gift. Off in her room until he joins; on everywhere after.
 @export var teleport_unlocked: bool = true
-@export var long_jump_speed: float = 10.0  ## forward speed of a long jump (normal running is 5)
-@export var long_jump_velocity: float = 6.5  ## up speed of a long jump (normal jump is 8): flatter
+@export var long_jump_speed: float = 11.0  ## forward speed of a long jump (normal running is 5)
+@export var long_jump_velocity: float = 6.6  ## up speed of a long jump (normal jump is 8): flatter
 @export var long_jump_min_speed: float = 3.0  ## she must already be running
+@export var long_jump_steer: float = 8.0  ## how much she can steer a long jump in the air
 
 ## True during story scenes: she stands still (gravity still works) and ignores the keys.
 var controls_locked: bool = false
@@ -48,48 +59,52 @@ var _flatten_tween: Tween
 var _shape_3d: Shape3D
 var _shape_3d_position: Vector3 = Vector3.ZERO
 var _long_jumping: bool = false
-var _dash_held: float = -1.0  ## seconds SHIFT has been held; -1 = not held
-var _dash_used: bool = false  ## this SHIFT press already made a long jump
 var _step_distance: float = 0.0
 var _was_on_floor: bool = true
+var _coyote_left: float = 0.0
+var _jump_buffer_left: float = 0.0
+var _buffered_long: bool = false
+var _safe_position: Vector3 = Vector3.ZERO
+var _safe_timer: float = 0.0
+var _shadow: MeshInstance3D
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _flattener: Node3D = $Flattener
 @onready var _visual: Node3D = $Flattener/Visual
+@onready var _look: IraLook = $Flattener/Visual as IraLook
 
 
 func _ready() -> void:
 	spawn_point = global_position
+	_safe_position = global_position
 	_shape_3d = _shape.shape
 	_shape_3d_position = _shape.position
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
+	_shadow = MeshInstance3D.new()
+	var disc: PlaneMesh = PlaneMesh.new()
+	disc.size = Vector2(0.75, 0.75)
+	_shadow.mesh = disc
+	_shadow.material_override = SHADOW_MATERIAL
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow.top_level = true
+	_shadow.visible = false
+	add_child(_shadow)
 
 
 func _physics_process(delta: float) -> void:
 	tick_timers(delta)
 	if controls_locked:
-		_dash_held = -1.0
 		move_with_input(Vector2.ZERO, false, delta)
 	else:
 		var input: Vector2 = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
-		if Input.is_action_just_pressed("dash"):
-			_dash_held = 0.0
-			_dash_used = false
-		var dash_down: bool = Input.is_action_pressed("dash")
-		if dash_down and _dash_held >= 0.0:
-			_dash_held += delta
-		var jump: bool = Input.is_action_just_pressed("jump")
-		if move_with_input(input, jump, delta, dash_down) == "long":
-			_dash_used = true
-		if Input.is_action_just_released("dash"):
-			if not _dash_used and _dash_held >= 0.0 and _dash_held < DASH_TAP_SECONDS:
-				try_teleport()
-			_dash_held = -1.0
+		move_with_input(input, Input.is_action_just_pressed("jump"), delta, Input.is_action_pressed("long_jump"))
 		if Input.is_action_just_pressed("teleport"):
 			try_teleport()
-	if global_position.y < fall_limit_y:
+	update_safe_spot(delta)
+	if has_fallen():
 		respawn()
 	_footsteps(delta)
+	_update_shadow()
 	_turn_visual(delta)
 
 
@@ -116,30 +131,30 @@ func wish_direction(input: Vector2) -> Vector3:
 	return (right * input.x + forward * input.y).limit_length(1.0)
 
 
-## One movement step. `long_jump` = SHIFT is held: a jump while running becomes a long jump.
+## One movement step. `jump` = SPACE was just pressed (it is remembered for JUMP_BUFFER_SECONDS);
+## `long_jump` = SHIFT is held: a jump while running becomes a long jump.
 ## Returns "jump", "long" or "" (what kind of jump started this step).
 func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool = false) -> String:
 	var wish: Vector3 = wish_direction(input)
 	var target: Vector3 = wish * speed
 	var started: String = ""
-	if not _long_jumping:  # a long jump keeps its speed in the air
+	if not _long_jumping:
 		velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 		velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	elif wish.length_squared() > 0.01:  # a long jump keeps its speed, but can be steered a little
+		var steer: Vector3 = wish * long_jump_speed
+		velocity.x = move_toward(velocity.x, steer.x, long_jump_steer * delta)
+		velocity.z = move_toward(velocity.z, steer.z, long_jump_steer * delta)
 	var falling_speed: float = -velocity.y
-	if is_on_floor():
-		if jump:
-			var ground_speed: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-			if long_jump and ground_speed.length() >= long_jump_min_speed:
-				var forward: Vector3 = ground_speed.normalized()
-				velocity = forward * long_jump_speed + Vector3.UP * long_jump_velocity
-				_long_jumping = true
-				started = "long"
-				Sound.play("long_jump", randf_range(0.95, 1.05))
-			else:
-				velocity.y = jump_velocity
-				started = "jump"
-				Sound.play("jump", randf_range(0.95, 1.08), -3.0)
-	else:
+	var on_floor_now: bool = is_on_floor()
+	_coyote_left = COYOTE_SECONDS if on_floor_now else maxf(_coyote_left - delta, 0.0)
+	if jump:
+		_jump_buffer_left = JUMP_BUFFER_SECONDS
+		_buffered_long = long_jump
+	if _jump_buffer_left > 0.0 and (on_floor_now or _coyote_left > 0.0) and velocity.y <= 0.1:
+		started = _start_jump(long_jump or _buffered_long)
+	_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
+	if not on_floor_now:
 		velocity.y -= gravity * delta
 	if wish.length_squared() > 0.01:
 		facing = Vector3(wish.x, 0.0, wish.z).normalized()
@@ -152,8 +167,36 @@ func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool =
 		_long_jumping = false
 		if falling_speed > 4.0:
 			Sound.play("land", randf_range(0.9, 1.1), linear_to_db(clampf(falling_speed / 12.0, 0.3, 1.0)))
+		if _look != null:
+			_look.on_land(clampf(falling_speed / 12.0, 0.2, 1.0))
 	_was_on_floor = on_floor
+	if _look != null:
+		_look.set_motion(Vector2(velocity.x, velocity.z).length(), on_floor, velocity.y)
 	return started
+
+
+func _start_jump(long: bool) -> String:
+	_jump_buffer_left = 0.0
+	_coyote_left = 0.0
+	var ground_speed: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var kind: String = "jump"
+	if long and ground_speed.length() >= long_jump_min_speed:
+		velocity = ground_speed.normalized() * long_jump_speed + Vector3.UP * long_jump_velocity
+		_long_jumping = true
+		kind = "long"
+		Sound.play("long_jump", randf_range(0.95, 1.05))
+	else:
+		velocity.y = jump_velocity
+		Sound.play("jump", randf_range(0.95, 1.08), -3.0)
+	if _look != null:
+		_look.on_jump(kind == "long")
+	return kind
+
+
+## A happy little pose (picking up a Yaad).
+func celebrate() -> void:
+	if _look != null:
+		_look.happy()
 
 
 func is_long_jumping() -> bool:
@@ -171,9 +214,62 @@ func _footsteps(delta: float) -> void:
 		Sound.play_step()
 
 
+## Remembers where she stands every SAFE_EVERY seconds, if there is ground all round her (not on
+## an edge) - that is where a fall puts her back.
+func update_safe_spot(delta: float) -> void:
+	_safe_timer += delta
+	if _safe_timer < SAFE_EVERY or not is_on_floor() or _long_jumping or not is_inside_tree():
+		return
+	_safe_timer = 0.0
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for offset: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var start: Vector3 = global_position + offset * SAFE_MARGIN + Vector3.UP * 0.3
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 0.7, collision_mask, [get_rid()])
+		if space.intersect_ray(ray).is_empty():
+			return
+	_safe_position = global_position
+
+
+func safe_spot() -> Vector3:
+	return _safe_position
+
+
+func has_fallen() -> bool:
+	return global_position.y < fall_limit_y or global_position.y < _safe_position.y - FALL_BELOW_SAFE
+
+
+## Back on the last safe spot, still, behind a quick paper-fade. No other penalty.
 func respawn() -> void:
-	global_position = spawn_point
+	global_position = _safe_position
 	velocity = Vector3.ZERO
+	_long_jumping = false
+	if _depth_axis != Vector3.ZERO:
+		_depth_value = global_position.dot(_depth_axis)
+	ScreenFX.paper_fade()
+	Sound.play("fold", 1.3, -4.0)
+	respawned.emit()
+
+
+## A dark disc with a purple ring on the ground right under her while she is in the air.
+func _update_shadow() -> void:
+	if is_on_floor() or not is_inside_tree():
+		_shadow.visible = false
+		return
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 30.0, collision_mask, [get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		_shadow.visible = false
+		return
+	var ground: Vector3 = hit["position"]
+	var height: float = global_position.y - ground.y
+	_shadow.visible = true
+	_shadow.global_position = ground + Vector3.UP * 0.02
+	_shadow.scale = Vector3.ONE * clampf(1.0 - height * 0.08, 0.55, 1.0)
+
+
+func landing_shadow() -> MeshInstance3D:
+	return _shadow
 
 
 # ---- Tez-Keeda (teleport) ---------------------------------------------------------------------
@@ -209,8 +305,7 @@ func try_teleport() -> bool:
 	global_position = to
 	teleport_cooldown_left = teleport_cooldown
 	Sound.play("teleport", randf_range(0.95, 1.05))
-	_burst(from)
-	_burst(to)
+	InkThread.spawn(get_parent(), from, to)
 	teleported.emit(from, to)
 	return true
 

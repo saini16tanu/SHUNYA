@@ -19,6 +19,9 @@ DimensionManager="*res://scripts/dimension_manager.gd"
 DevTools="*res://scripts/dev_tools.gd"
 Sound="*res://scripts/sound.gd"
 Voice="*res://scripts/voice.gd"
+Story="*res://scripts/story.gd"
+Diary="*res://scenes/diary.tscn"
+ScreenFX="*res://scenes/screen_fx.tscn"
 
 [audio]
 
