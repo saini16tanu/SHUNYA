@@ -1,0 +1,364 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ghar_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/paper_block.gd" id="2_block"]
+[ext_resource type="PackedScene" path="res://scenes/ira.tscn" id="3_ira"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="4_camera"]
+[ext_resource type="PackedScene" path="res://scenes/chhotu.tscn" id="5_chhotu"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="7_dialogue"]
+[ext_resource type="Script" path="res://scripts/mirror.gd" id="8_mirror"]
+[ext_resource type="Material" path="res://art/ink_outline.tres" id="9_ink"]
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 1
+background_color = Color(0.11, 0.12, 0.22, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.58, 0.6, 0.82, 1)
+ambient_light_energy = 0.55
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_side"]
+size = Vector3(0.4, 4, 9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_front"]
+size = Vector3(11, 4, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_rug"]
+albedo_color = Color(0.55, 0.62, 0.82, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_rug"]
+size = Vector3(3.6, 0.01, 2.6)
+
+[sub_resource type="StandardMaterial3D" id="Mat_spine"]
+shading_mode = 0
+albedo_color = Color(0.294, 0.247, 0.333, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_spine"]
+size = Vector3(0.04, 0.01, 10.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_sky"]
+shading_mode = 0
+albedo_color = Color(0.13, 0.16, 0.34, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_pane"]
+size = Vector3(1.4, 1.1, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood_bar"]
+albedo_color = Color(0.55, 0.4, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_bar_v"]
+size = Vector3(0.05, 1.1, 0.03)
+
+[sub_resource type="BoxMesh" id="Mesh_bar_h"]
+size = Vector3(1.4, 0.05, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="Mat_moon"]
+shading_mode = 0
+albedo_color = Color(1, 0.96, 0.76, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_moon"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.02
+radial_segments = 32
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_moon_bite"]
+material = SubResource("Mat_sky")
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.02
+radial_segments = 32
+rings = 1
+
+[sub_resource type="BoxMesh" id="Mesh_sky_star"]
+size = Vector3(0.04, 0.04, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="Mat_lamp_metal"]
+next_pass = ExtResource("9_ink")
+albedo_color = Color(0.36, 0.33, 0.42, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="Mesh_lamp_base"]
+top_radius = 0.12
+bottom_radius = 0.14
+height = 0.05
+
+[sub_resource type="CylinderMesh" id="Mesh_lamp_stem"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_lamp_shade"]
+next_pass = ExtResource("9_ink")
+cull_mode = 2
+albedo_color = Color(1, 0.86, 0.55, 1)
+emission_enabled = true
+emission = Color(1, 0.78, 0.4, 1)
+emission_energy_multiplier = 0.7
+
+[sub_resource type="CylinderMesh" id="Mesh_lamp_shade"]
+top_radius = 0.1
+bottom_radius = 0.22
+height = 0.25
+cap_top = false
+cap_bottom = false
+
+[node name="GharRoom" type="Node3D"]
+script = ExtResource("1_room")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_night")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.5, 0)
+light_color = Color(0.66, 0.72, 1, 1)
+light_energy = 0.55
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 20.0
+
+[node name="Book" type="Node3D" parent="."]
+
+[node name="Cover" type="StaticBody3D" parent="Book"]
+position = Vector3(0, -0.75, 0.3)
+script = ExtResource("2_block")
+size = Vector3(13.4, 0.3, 10.6)
+paper_color = Color(0.48, 0.22, 0.27, 1)
+
+[node name="Pages" type="StaticBody3D" parent="Book"]
+position = Vector3(0, -0.3, 0.3)
+script = ExtResource("2_block")
+size = Vector3(13, 0.6, 10.2)
+paper_color = Color(0.98, 0.95, 0.88, 1)
+
+[node name="Spine" type="MeshInstance3D" parent="Book"]
+position = Vector3(0, 0.005, 0.3)
+mesh = SubResource("Mesh_spine")
+surface_material_override/0 = SubResource("Mat_spine")
+
+[node name="Rug" type="MeshInstance3D" parent="Book"]
+position = Vector3(0.8, 0.006, 0.4)
+mesh = SubResource("Mesh_rug")
+surface_material_override/0 = SubResource("Mat_rug")
+
+[node name="BackWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.6, -4.1)
+script = ExtResource("2_block")
+size = Vector3(10.4, 3.2, 0.2)
+paper_color = Color(0.8, 0.76, 0.88, 1)
+
+[node name="LeftWall" type="StaticBody3D" parent="."]
+position = Vector3(-5.1, 1.6, -0.1)
+script = ExtResource("2_block")
+size = Vector3(0.2, 3.2, 8.2)
+paper_color = Color(0.74, 0.7, 0.84, 1)
+
+[node name="Boundary" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Right" type="CollisionShape3D" parent="Boundary"]
+position = Vector3(5.2, 2, 0)
+shape = SubResource("BoxShape3D_side")
+
+[node name="Front" type="CollisionShape3D" parent="Boundary"]
+position = Vector3(0, 2, 4.3)
+shape = SubResource("BoxShape3D_front")
+
+[node name="Bed" type="Node3D" parent="."]
+
+[node name="Base" type="StaticBody3D" parent="Bed"]
+position = Vector3(-3.8, 0.225, -2.2)
+script = ExtResource("2_block")
+size = Vector3(2, 0.45, 3)
+paper_color = Color(0.62, 0.44, 0.34, 1)
+
+[node name="Blanket" type="StaticBody3D" parent="Bed"]
+position = Vector3(-3.8, 0.525, -1.95)
+script = ExtResource("2_block")
+size = Vector3(1.9, 0.15, 2.4)
+paper_color = Color(0.46, 0.56, 0.82, 1)
+
+[node name="Pillow" type="StaticBody3D" parent="Bed"]
+position = Vector3(-3.8, 0.53, -3.35)
+script = ExtResource("2_block")
+size = Vector3(1.3, 0.16, 0.5)
+
+[node name="Headboard" type="StaticBody3D" parent="Bed"]
+position = Vector3(-3.8, 0.6, -3.78)
+script = ExtResource("2_block")
+size = Vector3(2, 1.2, 0.15)
+paper_color = Color(0.56, 0.39, 0.3, 1)
+
+[node name="Desk" type="Node3D" parent="."]
+
+[node name="Top" type="StaticBody3D" parent="Desk"]
+position = Vector3(3.6, 0.76, -3.4)
+script = ExtResource("2_block")
+size = Vector3(2.2, 0.08, 1)
+paper_color = Color(0.72, 0.54, 0.4, 1)
+
+[node name="SideLeft" type="StaticBody3D" parent="Desk"]
+position = Vector3(2.56, 0.36, -3.4)
+script = ExtResource("2_block")
+size = Vector3(0.08, 0.72, 0.95)
+paper_color = Color(0.66, 0.49, 0.37, 1)
+
+[node name="SideRight" type="StaticBody3D" parent="Desk"]
+position = Vector3(4.64, 0.36, -3.4)
+script = ExtResource("2_block")
+size = Vector3(0.08, 0.72, 0.95)
+paper_color = Color(0.66, 0.49, 0.37, 1)
+
+[node name="Chair" type="StaticBody3D" parent="Desk"]
+position = Vector3(3.5, 0.225, -2.45)
+script = ExtResource("2_block")
+size = Vector3(0.7, 0.45, 0.7)
+paper_color = Color(0.86, 0.6, 0.45, 1)
+
+[node name="ChairBack" type="StaticBody3D" parent="Desk"]
+position = Vector3(3.5, 0.75, -2.12)
+script = ExtResource("2_block")
+size = Vector3(0.7, 0.6, 0.08)
+paper_color = Color(0.86, 0.6, 0.45, 1)
+
+[node name="BookRed" type="StaticBody3D" parent="Desk"]
+position = Vector3(2.95, 0.85, -3.5)
+script = ExtResource("2_block")
+size = Vector3(0.5, 0.1, 0.35)
+paper_color = Color(0.85, 0.4, 0.38, 1)
+
+[node name="BookGreen" type="StaticBody3D" parent="Desk"]
+position = Vector3(2.98, 0.95, -3.48)
+rotation = Vector3(0, 0.2, 0)
+script = ExtResource("2_block")
+size = Vector3(0.45, 0.1, 0.33)
+paper_color = Color(0.5, 0.7, 0.5, 1)
+
+[node name="BookYellow" type="StaticBody3D" parent="Desk"]
+position = Vector3(2.96, 1.04, -3.5)
+rotation = Vector3(0, -0.15, 0)
+script = ExtResource("2_block")
+size = Vector3(0.42, 0.08, 0.32)
+paper_color = Color(0.95, 0.8, 0.4, 1)
+
+[node name="BookOpen" type="StaticBody3D" parent="Desk"]
+position = Vector3(3.65, 0.81, -3.2)
+rotation = Vector3(0, 0.1, 0)
+script = ExtResource("2_block")
+size = Vector3(0.6, 0.02, 0.4)
+
+[node name="BookStand1" type="StaticBody3D" parent="Desk"]
+position = Vector3(4.45, 1.0, -3.8)
+script = ExtResource("2_block")
+size = Vector3(0.08, 0.4, 0.3)
+paper_color = Color(0.4, 0.5, 0.75, 1)
+
+[node name="BookStand2" type="StaticBody3D" parent="Desk"]
+position = Vector3(4.55, 0.98, -3.8)
+script = ExtResource("2_block")
+size = Vector3(0.08, 0.36, 0.3)
+paper_color = Color(0.75, 0.45, 0.6, 1)
+
+[node name="Lamp" type="Node3D" parent="Desk"]
+position = Vector3(4.05, 0.8, -3.6)
+
+[node name="Base" type="MeshInstance3D" parent="Desk/Lamp"]
+position = Vector3(0, 0.025, 0)
+mesh = SubResource("Mesh_lamp_base")
+surface_material_override/0 = SubResource("Mat_lamp_metal")
+
+[node name="Stem" type="MeshInstance3D" parent="Desk/Lamp"]
+position = Vector3(0, 0.27, 0)
+mesh = SubResource("Mesh_lamp_stem")
+surface_material_override/0 = SubResource("Mat_lamp_metal")
+
+[node name="Shade" type="MeshInstance3D" parent="Desk/Lamp"]
+position = Vector3(0, 0.56, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_lamp_shade")
+surface_material_override/0 = SubResource("Mat_lamp_shade")
+
+[node name="Light" type="OmniLight3D" parent="Desk/Lamp"]
+position = Vector3(0, 0.45, 0.1)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 1.6
+omni_range = 4.5
+
+[node name="Window" type="Node3D" parent="."]
+position = Vector3(-1.6, 2, -4)
+
+[node name="Frame" type="StaticBody3D" parent="Window"]
+position = Vector3(0, 0, 0.05)
+script = ExtResource("2_block")
+size = Vector3(1.6, 1.3, 0.1)
+paper_color = Color(0.62, 0.46, 0.36, 1)
+
+[node name="Sky" type="MeshInstance3D" parent="Window"]
+position = Vector3(0, 0, 0.11)
+mesh = SubResource("Mesh_pane")
+surface_material_override/0 = SubResource("Mat_sky")
+
+[node name="Moon" type="MeshInstance3D" parent="Window"]
+position = Vector3(-0.3, 0.2, 0.125)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Mesh_moon")
+surface_material_override/0 = SubResource("Mat_moon")
+
+[node name="MoonBite" type="MeshInstance3D" parent="Window"]
+position = Vector3(-0.2, 0.25, 0.13)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Mesh_moon_bite")
+
+[node name="Star1" type="MeshInstance3D" parent="Window"]
+position = Vector3(0.35, 0.3, 0.125)
+rotation = Vector3(0, 0, 0.785)
+mesh = SubResource("Mesh_sky_star")
+surface_material_override/0 = SubResource("Mat_moon")
+
+[node name="Star2" type="MeshInstance3D" parent="Window"]
+position = Vector3(0.2, -0.3, 0.125)
+rotation = Vector3(0, 0, 0.785)
+mesh = SubResource("Mesh_sky_star")
+surface_material_override/0 = SubResource("Mat_moon")
+
+[node name="Star3" type="MeshInstance3D" parent="Window"]
+position = Vector3(-0.45, -0.25, 0.125)
+rotation = Vector3(0, 0, 0.785)
+mesh = SubResource("Mesh_sky_star")
+surface_material_override/0 = SubResource("Mat_moon")
+
+[node name="BarV" type="MeshInstance3D" parent="Window"]
+position = Vector3(0.12, 0, 0.135)
+mesh = SubResource("Mesh_bar_v")
+surface_material_override/0 = SubResource("Mat_wood_bar")
+
+[node name="BarH" type="MeshInstance3D" parent="Window"]
+position = Vector3(0, -0.05, 0.135)
+mesh = SubResource("Mesh_bar_h")
+surface_material_override/0 = SubResource("Mat_wood_bar")
+
+[node name="Mirror" type="Node3D" parent="."]
+position = Vector3(1.4, 0, -4)
+script = ExtResource("8_mirror")
+
+[node name="Ira" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("3_ira")]
+position = Vector3(0.9, 0, 1.4)
+collision_mask = 3
+camera_rig = NodePath("../CameraRig")
+teleport_unlocked = false
+
+[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_camera")]
+target = NodePath("../Ira")
+distance = 6.0
+pitch_degrees = -20.0
+
+[node name="Chhotu" parent="." instance=ExtResource("5_chhotu")]
+position = Vector3(1.52, 1.55, -3.6)
+
+[node name="Hud" parent="." instance=ExtResource("6_hud")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("7_dialogue")]

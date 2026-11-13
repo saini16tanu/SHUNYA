@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/star.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/yaad.gd" id="1_script"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
 radius = 0.45
 
-[node name="Star" type="Area3D" groups=["stars"]]
+[node name="Yaad" type="Area3D" groups=["yaadein"]]
 script = ExtResource("1_script")
 
 [node name="Shape" type="CollisionShape3D" parent="."]

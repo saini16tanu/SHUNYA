@@ -13,6 +13,7 @@ const KEYS: Dictionary = {
 	"dimension": [KEY_C],  # Aayam Chakra: 3D <-> 2D
 	"camera_left": [KEY_Q],
 	"camera_right": [KEY_E],
+	"advance": [KEY_ENTER, KEY_KP_ENTER],  # next dialogue line; hold to skip a scene
 	"toggle_fps": [KEY_F3],  # small FPS counter in the top-right corner
 }
 

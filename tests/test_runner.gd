@@ -7,6 +7,8 @@ const IRA_SCENE: PackedScene = preload("res://scenes/ira.tscn")
 const CAMERA_SCENE: PackedScene = preload("res://scenes/camera_rig.tscn")
 const CHHOTU_SCENE: PackedScene = preload("res://scenes/chhotu.tscn")
 const HUD_SCENE: PackedScene = preload("res://scenes/hud.tscn")
+const DIALOGUE_SCENE: PackedScene = preload("res://scenes/dialogue_box.tscn")
+const ROOM_SCENE: PackedScene = preload("res://scenes/levels/ghar_room.tscn")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -23,6 +25,11 @@ func _run() -> void:
 	await _test_camera_spring_arm()
 	await _test_chhotu_spread()
 	await _test_fps_toggle()
+	await _test_dialogue_advances()
+	await _test_dialogue_data()
+	await _test_teleport_lock()
+	await _test_room_opening()
+	await _test_portal_loads_outdoor()
 	print("%d checks, %d failed" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
 	get_tree().quit(_failures)
@@ -159,6 +166,156 @@ func _test_fps_toggle() -> void:
 	hud.toggle_fps()
 	check(not hud.is_fps_visible(), "hidden again")
 	hud.queue_free()
+	await _settle()
+
+
+func _test_dialogue_advances() -> void:
+	print("- dialogue box: types letters, ENTER finishes the line, then goes line by line")
+	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
+	add_child(box)
+	var started: Array[int] = []
+	var done: Array[bool] = []
+	box.line_started.connect(func(i: int) -> void: started.append(i))
+	box.finished.connect(func() -> void: done.append(true))
+	var lines: Array[Dictionary] = [
+		{"speaker": "Ira", "text": "Pehli line, thodi lambi taaki typing dikhe."},
+		{"speaker": "Chhotu", "text": "Doosri line."},
+		{"speaker": "Ira", "text": "Teesri."},
+	]
+	box.start(lines)
+	check(box.is_active() and box.index == 0, "starts at line 0")
+	check(box.is_typing(), "...and is still typing it")
+	await _frames(6)
+	var typed: int = (box.get_node("Panel/Margin/Rows/Text") as Label).visible_characters
+	check(typed > 0 and box.is_typing(), "letters appear one by one (%d so far)" % typed)
+	box.advance()
+	check(box.index == 0 and not box.is_typing(), "ENTER while typing shows the whole line, same line")
+	box.advance()
+	check(box.index == 1 and str(box.current_line()["speaker"]) == "Chhotu", "ENTER again: line 1, Chhotu speaks")
+	box.advance()
+	box.advance()
+	check(box.index == 2, "then line 2")
+	check(done.is_empty(), "not finished yet")
+	box.advance()
+	box.advance()
+	check(done.size() == 1 and not box.is_active(), "after the last line: finished, box closed")
+	check(started == [0, 1, 2], "line_started for every line once (%s)" % [started])
+	box.queue_free()
+	await _settle()
+
+
+func _test_dialogue_data() -> void:
+	print("- dialogue lines come from data/dialogue.json")
+	var wish: Array[Dictionary] = DialogueData.conversation("opening_wish")
+	var has_wish: bool = false
+	for line: Dictionary in wish:
+		has_wish = has_wish or str(line["text"]).contains("Kaash main koi aur hoti")
+	check(has_wish, "Ira's wish is in the file")
+	for id: String in ["opening_wish", "opening_chhotu", "opening_gift"]:
+		var lines: Array[Dictionary] = DialogueData.conversation(id)
+		var ok: bool = not lines.is_empty()
+		for line: Dictionary in lines:
+			ok = ok and not str(line["text"]).is_empty() and str(line["speaker"]) in ["Ira", "Chhotu"]
+		check(ok, "'%s' has %d good lines" % [id, lines.size()])
+	for id: String in ["move", "jump", "teleport", "portal", "skip"]:
+		check(not DialogueData.hint(id).is_empty(), "hint '%s' exists" % id)
+
+
+func _test_teleport_lock() -> void:
+	print("- teleport is locked until Chhotu gives it")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = IRA_SCENE.instantiate() as Ira
+	ira.teleport_unlocked = false
+	world.add_child(ira)
+	ira.set_physics_process(false)
+	await _settle()
+	check(not ira.is_teleport_ready(), "locked: not ready")
+	check(not ira.try_teleport(), "locked: teleport does nothing")
+	check(ira.global_position.is_zero_approx() and ira.teleport_cooldown_left == 0.0, "...no move, no cooldown")
+	check(Hud.teleport_text(0.0, false) == "TELEPORT: LOCKED", "HUD says LOCKED")
+	ira.unlock_teleport()
+	check(ira.try_teleport(), "after the gift it works")
+	await _free(world)
+
+
+func _test_room_opening() -> void:
+	print("- Ira's room: the opening plays through, Chhotu joins, then teleport unlocks")
+	DimensionManager.reset()
+	var room: Node3D = ROOM_SCENE.instantiate() as Node3D
+	add_child(room)
+	await _settle()
+	var ira: Ira = room.get_node("Ira") as Ira
+	var chhotu: Chhotu = room.get_node("Chhotu") as Chhotu
+	var mirror: Mirror = room.get_node("Mirror") as Mirror
+	var box: DialogueBox = room.get_node("DialogueBox") as DialogueBox
+	check(room.call("is_opening"), "starts in the opening scene")
+	check(ira.controls_locked and not ira.teleport_unlocked, "Ira can't move or teleport yet")
+	check(not ira.try_teleport(), "teleport does nothing before Chhotu")
+	check(mirror.state == Mirror.State.WHOLE and not chhotu.visible, "mirror whole, no Chhotu yet")
+	var locked_before_join: bool = true
+	var saw_crack: bool = false
+	var lines_seen: Array[int] = []  # an Array, because a lambda can't change a plain int outside it
+	box.line_started.connect(func(i: int) -> void: lines_seen.append(i))
+	Engine.time_scale = 6.0  # the waits between beats go by faster
+	for frame: int in 1500:
+		await get_tree().process_frame
+		if chhotu.ira == null and ira.teleport_unlocked:
+			locked_before_join = false
+		saw_crack = saw_crack or mirror.state == Mirror.State.CRACKED
+		if box.is_active():
+			box.advance()  # like pressing ENTER: finish the line, then the next one
+		if not room.call("is_opening"):
+			break
+	Engine.time_scale = 1.0
+	check(not room.call("is_opening"), "the opening ends")
+	check(saw_crack, "the mirror cracked on the way")
+	var total_lines: int = 0
+	for id: String in ["opening_wish", "opening_chhotu", "opening_gift"]:
+		total_lines += DialogueData.conversation(id).size()
+	check(lines_seen.size() == total_lines, "every line was shown (%d of %d)" % [lines_seen.size(), total_lines])
+	check(locked_before_join, "teleport stayed locked until Chhotu joined")
+	check(chhotu.ira == ira and chhotu.visible, "Chhotu follows Ira now")
+	check(ira.teleport_unlocked and not ira.controls_locked, "teleport unlocked, Ira can move")
+	check(mirror.is_portal_open(), "the mirror is a wormhole now")
+	check((room.get_node("Hud") as Hud).hint_text() == DialogueData.hint("move"), "first tutorial hint: move")
+	await _settle()
+	check(ira.try_teleport(), "and teleport really works")
+	room.queue_free()
+	await _settle()
+
+
+func _test_portal_loads_outdoor() -> void:
+	print("- walking into the wormhole loads the outdoor level")
+	DimensionManager.reset()
+	var room: Node3D = ROOM_SCENE.instantiate() as Node3D
+	var loaded: Array[String] = []
+	room.set("change_scene", func(path: String) -> void: loaded.append(path))
+	add_child(room)
+	await _settle()
+	var ira: Ira = room.get_node("Ira") as Ira
+	var mirror: Mirror = room.get_node("Mirror") as Mirror
+	var at_mirror: Vector3 = mirror.global_position + Vector3(0, 0, 0.5)
+	ira.global_position = at_mirror
+	await _frames(5)
+	check(loaded.is_empty(), "a whole mirror is just a mirror")
+	ira.global_position = Vector3(0.9, 0, 1.4)
+	await _frames(3)  # physics notices she left before the portal opens
+	room.call("skip_opening")
+	await _frames(5)
+	check(loaded.is_empty(), "the open portal waits for her")
+	ira.global_position = at_mirror
+	await _frames(5)
+	check(loaded.size() == 1, "walking in asks for one level change")
+	var path: String = loaded[0] if loaded.size() > 0 else ""
+	check(path == "res://scenes/levels/ghar.tscn", "...to the outdoor level (%s)" % path)
+	var level: Node = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else null
+	check(level != null, "the outdoor level loads")
+	if level != null:
+		check(level.get_node("Yaadein").get_child_count() == 8, "it has 8 Yaadein")
+		check(level.get_node("Vismriti").get_child_count() > 0, "...and Vismriti at the edges")
+		level.free()
+	room.queue_free()
 	await _settle()
 
 

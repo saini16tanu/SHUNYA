@@ -1,0 +1,44 @@
+{
+	"_help": "SHUNYA dialogue. Edit freely: each conversation is a list of lines, each line has a speaker and a text. Speaker colours are hex codes. Hints are the tutorial notes at the top of the screen.",
+
+	"speakers": {
+		"Ira": "#2f7f74",
+		"Chhotu": "#8a4fd8"
+	},
+
+	"conversations": {
+		"opening_wish": [
+			{ "speaker": "Ira", "text": "Ek aur raat. Same room, same books, same me..." },
+			{ "speaker": "Ira", "text": "Kaash main koi aur hoti... (I wish I was someone else...)" }
+		],
+
+		"opening_chhotu": [
+			{ "speaker": "Ira", "text": "Arre! My mirror... it cracked by itself?!" },
+			{ "speaker": "Chhotu", "text": "Oof... ouch... bounce, bounce... Where am I? This is not home." },
+			{ "speaker": "Ira", "text": "A worm? A tiny glowing worm just fell out of my mirror!" },
+			{ "speaker": "Chhotu", "text": "Tiny? I am Chhotu, a baby wormhole-worm! And... I am lost." },
+			{ "speaker": "Chhotu", "text": "My Maa is Maha-Keeda, the giant worm who holds all the universes together, like a thread holds a book." },
+			{ "speaker": "Chhotu", "text": "But she is hurt. And without her, a darkness is spreading. It is called Vismriti." },
+			{ "speaker": "Ira", "text": "Vismriti? Matlab... forgetting?" },
+			{ "speaker": "Chhotu", "text": "Haan. It eats worlds that nobody remembers. Page by page they turn grey, and then they are gone." },
+			{ "speaker": "Chhotu", "text": "Please, didi, help me find my Maa. I can't do it alone." },
+			{ "speaker": "Ira", "text": "Main? But I am just... me." },
+			{ "speaker": "Chhotu", "text": "Just you is exactly who I need. As long as someone remembers a world, it exists." },
+			{ "speaker": "Ira", "text": "...Theek hai, Chhotu. Chal, let's go find your Maa." }
+		],
+
+		"opening_gift": [
+			{ "speaker": "Chhotu", "text": "Hold still, didi! I am giving you a little bit of my power: Tez-Keeda!" },
+			{ "speaker": "Chhotu", "text": "Press SHIFT and you zip through space, a few steps forward. Whoosh!" },
+			{ "speaker": "Chhotu", "text": "And look at your mirror. The crack is a wormhole now. It goes to the first forgotten world." }
+		]
+	},
+
+	"hints": {
+		"move": "WASD / Arrows: chalo, walk around your room",
+		"jump": "SPACE: kood ke bed par chadho!",
+		"teleport": "SHIFT: Tez-Keeda! Teleport a few steps forward",
+		"portal": "Walk into the mirror wormhole",
+		"skip": "ENTER: next   |   hold ENTER: skip"
+	}
+}

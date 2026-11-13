@@ -7,6 +7,10 @@ extends Node3D
 ## His body leans diagonally: out to the side, a little up and a little back. So the spheres never
 ## line up with the camera, whether it looks from behind (3D) or from the side (2D). A wave runs from
 ## head to tail so he wiggles like a small worm.
+##
+## Before he meets Ira (`ira` empty, the opening scene) he is "free": his head sits exactly at
+## `free_position` and looks along `look_yaw`, so a story script can drop, bounce and turn him.
+## `join(ira)` makes him fly to her shoulder and follow her from then on.
 
 const SEGMENTS: int = 5
 const SPACING: float = 0.2
@@ -25,6 +29,8 @@ const DIM: Color = Color(0.55, 0.5, 0.65)
 @export var wiggle_size: float = 0.05
 @export var wiggle_speed: float = 6.0
 
+var free_position: Vector3 = Vector3.ZERO
+var look_yaw: float = 0.0  ## free mode: where he looks (0 = +Z, same as Ira's facing angle)
 var glow: float = 1.0
 var _time: float = 0.0
 var _segments: Array[MeshInstance3D] = []
@@ -40,9 +46,9 @@ func _ready() -> void:
 	_material.emission = Color(0.55, 0.3, 1.0)
 	_material.roughness = 0.6
 	_material.next_pass = INK
-	if ira != null:
-		_facing = ira.facing
-	var start: Vector3 = _target() if ira != null else global_position
+	free_position = global_position
+	_facing = ira.facing if ira != null else look_direction()
+	var start: Vector3 = _target() if ira != null else free_position
 	for i: int in SEGMENTS:
 		var radius: float = lerpf(0.13, 0.06, float(i) / float(SEGMENTS - 1))
 		var sphere: SphereMesh = SphereMesh.new()
@@ -54,7 +60,7 @@ func _ready() -> void:
 		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		segment.top_level = true  # moves in world space, not with this node
 		add_child(segment)
-		segment.global_position = start + (_body_offset(i) if ira != null else Vector3.ZERO)
+		segment.global_position = start + _body_offset(i)
 		_segments.append(segment)
 	_add_eyes(_segments[0])
 	_light = OmniLight3D.new()
@@ -63,15 +69,26 @@ func _ready() -> void:
 	_segments[0].add_child(_light)
 
 
+## He meets Ira: from now on he floats beside her and his glow shows her teleport.
+func join(new_ira: Ira) -> void:
+	ira = new_ira
+
+
+func look_direction() -> Vector3:
+	return Vector3(sin(look_yaw), 0.0, cos(look_yaw))
+
+
 func _process(delta: float) -> void:
-	if ira == null:
-		return
 	_time += delta
-	var turned: Vector3 = _facing.slerp(ira.facing, 1.0 - pow(2.0, -delta / 0.12))
-	_facing = turned.normalized() if turned.length_squared() > 0.0001 else ira.facing
+	var want: Vector3 = ira.facing if ira != null else look_direction()
+	var turned: Vector3 = _facing.slerp(want, 1.0 - pow(2.0, -delta / 0.12))
+	_facing = turned.normalized() if turned.length_squared() > 0.0001 else want
 	var head: MeshInstance3D = _segments[0]
-	head.global_position = head.global_position.lerp(_target(), 1.0 - pow(2.0, -delta / follow_half_life))
-	head.look_at(head.global_position + ira.facing, Vector3.UP)  # eyes look where she looks
+	if ira != null:
+		head.global_position = head.global_position.lerp(_target(), 1.0 - pow(2.0, -delta / follow_half_life))
+	else:
+		head.global_position = free_position
+	head.look_at(head.global_position + want, Vector3.UP)  # eyes look where she (or he) looks
 	for i: int in range(1, SEGMENTS):  # each segment chases its spot a bit later than the one before
 		var segment: MeshInstance3D = _segments[i]
 		var lag: float = follow_half_life * 0.4 * i
@@ -101,7 +118,7 @@ func _target() -> Vector3:
 
 
 func _update_glow(delta: float) -> void:
-	var ready: bool = ira.is_teleport_ready()
+	var ready: bool = ira == null or ira.is_teleport_ready()
 	var want: float = 1.0 if ready else lerpf(0.1, 0.45, ira.teleport_ready_ratio())
 	glow = lerpf(glow, want, 1.0 - pow(2.0, -delta / 0.06))
 	var pulse: float = 0.85 + 0.15 * sin(_time * 5.0) if ready else 1.0

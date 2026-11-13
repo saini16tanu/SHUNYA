@@ -19,6 +19,11 @@ const FLAT_THICKNESS: float = 0.08  ## how thick she looks in 2D (1 = normal)
 @export var teleport_distance: float = 3.0
 @export var teleport_cooldown: float = 1.0
 @export var fall_limit_y: float = -15.0
+## Tez-Keeda is Chhotu's gift. Off in her room until he joins; on everywhere after.
+@export var teleport_unlocked: bool = true
+
+## True during story scenes: she stands still (gravity still works) and ignores the keys.
+var controls_locked: bool = false
 
 ## The way she looks and teleports: the last direction she moved in (always horizontal).
 var facing: Vector3 = Vector3.FORWARD
@@ -41,10 +46,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	tick_timers(delta)
-	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
-	move_with_input(input, Input.is_action_just_pressed("jump"), delta)
-	if Input.is_action_just_pressed("teleport"):
-		try_teleport()
+	if controls_locked:
+		move_with_input(Vector2.ZERO, false, delta)
+	else:
+		var input: Vector2 = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+		move_with_input(input, Input.is_action_just_pressed("jump"), delta)
+		if Input.is_action_just_pressed("teleport"):
+			try_teleport()
 	if global_position.y < fall_limit_y:
 		respawn()
 	_turn_visual(delta)
@@ -99,7 +107,17 @@ func respawn() -> void:
 # ---- Tez-Keeda (teleport) ---------------------------------------------------------------------
 
 func is_teleport_ready() -> bool:
-	return teleport_cooldown_left <= 0.0
+	return teleport_unlocked and teleport_cooldown_left <= 0.0
+
+
+## Chhotu gives her the Tez-Keeda power: a purple puff, and teleport works from now on.
+func unlock_teleport() -> void:
+	if teleport_unlocked:
+		return
+	teleport_unlocked = true
+	teleport_cooldown_left = 0.0
+	if is_inside_tree():
+		_burst(global_position)
 
 
 ## 0 just after a teleport, 1 when ready again. Chhotu's glow and the HUD read it.
@@ -108,7 +126,7 @@ func teleport_ready_ratio() -> float:
 
 
 ## Teleports up to teleport_distance along `facing`. Returns false (and spends no cooldown) when
-## the cooldown is running or a wall is right in front of her.
+## teleport is still locked, the cooldown is running or a wall is right in front of her.
 func try_teleport() -> bool:
 	if not is_teleport_ready():
 		return false

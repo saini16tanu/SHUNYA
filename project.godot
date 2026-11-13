@@ -8,7 +8,7 @@ config_version=5
 
 config/name="SHUNYA"
 config/description="A 3D paper-world puzzle-adventure."
-run/main_scene="res://scenes/levels/ghar.tscn"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 run/max_fps=60
 
@@ -16,6 +16,7 @@ run/max_fps=60
 
 GameInput="*res://scripts/game_input.gd"
 DimensionManager="*res://scripts/dimension_manager.gd"
+DevTools="*res://scripts/dev_tools.gd"
 
 [debug]
 

@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+; Material for VismritiEdge strips. Each strip makes its own copy and sets inside/outside.
+
+[ext_resource type="Shader" path="res://art/vismriti.gdshader" id="1_shader"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_forget"]
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_forget"]
+width = 128
+height = 128
+seamless = true
+noise = SubResource("FastNoiseLite_forget")
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_forget")
+shader_parameter/inside = 1.6
+shader_parameter/outside = 1.2
+shader_parameter/grey = Color(0.62, 0.61, 0.64, 1)
+shader_parameter/ash = Color(0.3, 0.27, 0.33, 1)
+shader_parameter/drift = 0.025

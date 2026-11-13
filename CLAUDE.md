@@ -49,24 +49,46 @@ godot --headless --path . --quit-after 300                  # headless smoke run
 godot --headless --path . res://tests/test_runner.tscn      # tests; exit code = number of failures
 ```
 
-Dev helpers (window opens briefly): `godot --path . -- --screenshot=/tmp/shot.png` saves a
-screenshot after ~1.5 s and quits; add `--flat` to switch to 2D first.
-`godot --path . -- --fps-report` plays ~6 s and prints average / 1% low FPS (should be 60).
-In game, F3 shows/hides the FPS counter.
+Dev helpers (autoload `DevTools`, any scene; the window must stay in front, macOS throttles
+hidden windows). Put a scene path before `--` to start there:
+
+```sh
+godot --path . res://scenes/levels/ghar_room.tscn -- --auto-dialogue --screenshot=/tmp/a.png --frames=600
+godot --path . res://scenes/levels/ghar.tscn -- --fps-report    # ~6 s, prints average / 1% low FPS
+```
+
+Flags: `--screenshot=PATH` (+ `--frames=N`, default 90), `--flat` (2D at frame 20), `--fps-report`,
+`--skip-opening` and `--auto-dialogue` (Ira's room). In game, F3 shows/hides the FPS counter.
 
 Performance budget (MacBook Air M2, no fan): 60 FPS cap + VSync, one directional light with
-2-split shadows (2048 atlas, 20 m distance), no glow / SSAO / SSR.
+2-split shadows (2048 atlas, 20 m distance), no glow / SSAO / SSR. Effects are unshaded shaders or
+emission, not extra lights.
+
+## Story flow
+
+Title (`scenes/title.tscn`, main scene) -> Ira's room (`ghar_room`: opening scene, tutorial) ->
+mirror wormhole -> outdoor level `ghar`. All dialogue lines and tutorial hints live in
+`data/dialogue.json` (edit there, not in code).
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `scenes/levels/ghar.tscn` | level "Ghar" (main scene): paper blocks, stars, light, Ira, camera, Chhotu, HUD |
-| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: movement, jump, teleport (Tez-Keeda), flat look in 2D |
+| `scenes/title.tscn`, `scripts/title_screen.gd` | title screen, any key starts |
+| `scenes/levels/ghar_room.tscn`, `scripts/ghar_room.gd` | Ira's room at night: opening scene (hold ENTER skips), tutorial hints, portal |
+| `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | outdoor level: paper blocks, 8 Yaadein, Vismriti edges, Ira, camera, Chhotu, HUD |
+| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: movement, jump, teleport (Tez-Keeda, can be locked), flat look in 2D |
 | `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks); side view + orthographic in 2D |
+| `scripts/chhotu.gd` | Chhotu (visual only): follows Ira, or "free" in the opening scene until `join()` |
+| `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, ENTER to continue |
+| `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: reads conversations, speaker colours, hints |
+| `scripts/mirror.gd` | `Mirror`: whole -> cracked -> wormhole portal (`art/wormhole.gdshader`) |
+| `scenes/yaad.tscn`, `scripts/yaad.gd` | `Yaad`: glowing memory page to collect (group `yaadein`) |
+| `scripts/vismriti_edge.gd` | `VismritiEdge`: grey dissolving strip at a level edge (`art/vismriti.gdshader`), visual only |
+| `scripts/hud.gd` | HUD: YAADEIN, TELEPORT, DIMENSION, hint tag, F3 FPS |
 | `scripts/dimension_manager.gd` | autoload `DimensionManager` (class `DimensionSystem`): the current dimension |
 | `scripts/game_input.gd` | autoload `GameInput`: all key bindings |
-| `scripts/chhotu.gd` | Chhotu (visual only) |
-| `scripts/paper_block.gd` | `PaperBlock`: a paper box with ink outline and collider (floors, platforms, walls) |
-| `art/` | shared materials (`paper.tres`, `ink_outline.tres`, `ink_hull.tres`, `star_gold.tres`) |
+| `scripts/dev_tools.gd` | autoload `DevTools`: command-line dev helpers |
+| `scripts/paper_block.gd` | `PaperBlock`: a paper box with ink outline and collider (floors, platforms, walls, furniture) |
+| `art/` | shared materials and shaders |
 | `tests/test_runner.tscn` | headless tests, no addons |

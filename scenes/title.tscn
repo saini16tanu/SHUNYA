@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 72.0
+content_margin_top = 28.0
+content_margin_right = 72.0
+content_margin_bottom = 36.0
+bg_color = Color(1, 0.98, 0.94, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.294, 0.247, 0.333, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.29, 0.22, 0.27, 0.3)
+shadow_size = 1
+shadow_offset = Vector2(10, 10)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.54, 0.31, 0.85, 1)
+
+[node name="Title" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Paper" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.94, 0.9, 0.82, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rows" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 44
+
+[node name="Card" type="PanelContainer" parent="Center/Rows"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Words" type="VBoxContainer" parent="Center/Rows/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Center/Rows/Card/Words"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_colors/font_shadow_color = Color(0.54, 0.31, 0.85, 0.45)
+theme_override_constants/shadow_offset_x = 5
+theme_override_constants/shadow_offset_y = 5
+theme_override_font_sizes/font_size = 112
+text = "SHUNYA"
+horizontal_alignment = 1
+
+[node name="Rule" type="PanelContainer" parent="Center/Rows/Card/Words"]
+custom_minimum_size = Vector2(260, 4)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_rule")
+
+[node name="Quote" type="Label" parent="Center/Rows/Card/Words"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/font_size = 24
+text = "\"As long as someone remembers you, you exist.\""
+horizontal_alignment = 1
+
+[node name="Press" type="Label" parent="Center/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.31, 0.85, 1)
+theme_override_font_sizes/font_size = 22
+text = "Press any key to start"
+horizontal_alignment = 1
