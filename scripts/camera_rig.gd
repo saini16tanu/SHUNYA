@@ -4,8 +4,9 @@ extends Node3D
 ##
 ## In 2D (Aayam Chakra) it swings to a side view and becomes orthographic. The swing is a "dolly
 ## zoom": the camera backs away while its lens narrows, so Ira keeps the same size on screen and the
-## final jump to orthographic is invisible. In 2D it also hides everything more than SLICE_DEPTH
-## in front of Ira's plane, so the side view shows a clean slice of the world.
+## final jump to orthographic is invisible. In 2D it shows only the "slice" of the world from
+## DimensionSystem.FLAT_FRONT in front of Ira's plane to FLAT_BEHIND behind it - the same slice
+## that is solid for her in 2D.
 ##
 ## In 3D a SpringArm3D sweeps a small ball from Ira back toward the camera. When a wall or block is
 ## in the way the camera jumps in front of it at once (so it never looks through paper), then slides
@@ -15,7 +16,6 @@ extends Node3D
 const FOV_3D: float = 60.0
 const FOV_FLAT_END: float = 4.0  ## lens at the end of the swing, right before orthographic
 const PITCH_FLAT: float = -3.0
-const SLICE_DEPTH: float = 3.0
 
 @export var target: Node3D
 @export var distance: float = 6.5
@@ -99,8 +99,9 @@ func _apply_pose() -> void:
 	global_transform = Transform3D(view_basis, _focus)  # the arm casts and the camera sits along +Z
 	var cam_dist: float = lerpf(minf(arm_length, dist), dist, t)  # 2D ignores the arm
 	camera.position = Vector3(0.0, 0.0, cam_dist)  # cameras look along -Z, back at Ira
-	camera.far = cam_dist + 120.0
-	camera.near = lerpf(0.05, maxf(cam_dist - SLICE_DEPTH, 0.05), t * t * t)
+	var t3: float = t * t * t
+	camera.far = lerpf(cam_dist + 120.0, cam_dist + DimensionSystem.FLAT_BEHIND, t3)
+	camera.near = lerpf(0.05, maxf(cam_dist - DimensionSystem.FLAT_FRONT, 0.05), t3)
 	if flat_blend >= 1.0:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = flat_view_height

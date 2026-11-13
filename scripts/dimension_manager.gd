@@ -14,6 +14,10 @@ signal dimension_changed(old_dim: Dim, new_dim: Dim)
 
 const NAMES: Dictionary = {Dim.D0: "0D", Dim.D1: "1D", Dim.D2: "2D", Dim.D3: "3D", Dim.D4: "4D"}
 const PLAYABLE: Array[int] = [Dim.D3, Dim.D2]
+## The 2D "slice": what the side camera shows and what counts as solid for Ira in 2D, in metres
+## in front of (toward the camera) and behind her plane.
+const FLAT_FRONT: float = 3.0
+const FLAT_BEHIND: float = 10.0
 
 var current: Dim = Dim.D3
 

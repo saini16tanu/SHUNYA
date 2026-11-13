@@ -3,6 +3,8 @@ extends Node3D
 ## Vismriti at one edge of a level (visual only, no collider): a flat strip that greys the floor
 ## near the edge and reaches out past it as torn grey paper, slowly dissolving, with a few grey
 ## ash flakes drifting up. Put the node on the floor's edge and turn it so local +Z points OUT.
+## A dry crackle sound follows the camera along the edge, so it is heard only near the edge.
+## `pull_back()` (all Yaadein found) heals the strip a little and quiets the crackle.
 
 const MATERIAL: ShaderMaterial = preload("res://art/vismriti.tres")
 
@@ -10,6 +12,12 @@ const MATERIAL: ShaderMaterial = preload("res://art/vismriti.tres")
 @export var inside: float = 1.6  ## how far the grey creeps in over the floor
 @export var outside: float = 1.2  ## how far the torn paper reaches past the edge
 @export var flakes: int = 10
+@export var crackle_db: float = -6.0
+
+var _material: ShaderMaterial
+var _crackle: AudioStreamPlayer3D
+var _particles: CPUParticles3D
+var pulled_back: bool = false
 
 
 func _ready() -> void:
@@ -18,14 +26,53 @@ func _ready() -> void:
 	plane.size = Vector2(length, inside + outside)
 	plane.center_offset = Vector3(0.0, 0.0, (outside - inside) * 0.5)
 	strip.mesh = plane
-	var material: ShaderMaterial = MATERIAL.duplicate() as ShaderMaterial
-	material.set_shader_parameter("inside", inside)
-	material.set_shader_parameter("outside", outside)
-	strip.material_override = material
+	_material = MATERIAL.duplicate() as ShaderMaterial
+	_material.set_shader_parameter("inside", inside)
+	_material.set_shader_parameter("outside", outside)
+	strip.material_override = _material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
 	if flakes > 0:
-		add_child(_make_flakes())
+		_particles = _make_flakes()
+		add_child(_particles)
+	_crackle = AudioStreamPlayer3D.new()
+	_crackle.stream = Sound.stream("vismriti_crackle")
+	_crackle.bus = "SFX"
+	_crackle.unit_size = 1.5
+	_crackle.max_distance = 9.0
+	_crackle.volume_db = crackle_db
+	_crackle.autoplay = true
+	add_child(_crackle)
+
+
+## The crackle slides along the edge to the point nearest the camera (the listener).
+func _process(_delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var local: Vector3 = to_local(camera.global_position)
+	_crackle.position = Vector3(clampf(local.x, -length * 0.5, length * 0.5), 0.1, outside * 0.3)
+
+
+## Vismriti pulls back a little: the grey shrinks toward the edge and the crackle gets quieter.
+func pull_back() -> void:
+	if pulled_back:
+		return
+	pulled_back = true
+	var tween: Tween = create_tween().set_parallel()
+	tween.tween_method(_set_heal, 0.0, 1.0, 2.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_crackle, "volume_db", crackle_db - 12.0, 2.5)
+	if _particles != null:
+		_particles.amount = maxi(2, floori(flakes / 3.0))
+
+
+func heal_amount() -> float:
+	var value: Variant = _material.get_shader_parameter("heal")
+	return 0.0 if value == null else float(value)
+
+
+func _set_heal(value: float) -> void:
+	_material.set_shader_parameter("heal", value)
 
 
 func _make_flakes() -> CPUParticles3D:

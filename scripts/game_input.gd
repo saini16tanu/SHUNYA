@@ -9,12 +9,15 @@ const KEYS: Dictionary = {
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE],
-	"teleport": [KEY_SHIFT, KEY_X],  # Tez-Keeda. Shift = the left Shift key only (see below)
+	"teleport": [KEY_X],  # Tez-Keeda, at once
+	"dash": [KEY_SHIFT],  # left Shift: tap = Tez-Keeda, hold while running + SPACE = long jump
 	"dimension": [KEY_C],  # Aayam Chakra: 3D <-> 2D
 	"camera_left": [KEY_Q],
 	"camera_right": [KEY_E],
 	"advance": [KEY_ENTER, KEY_KP_ENTER],  # next dialogue line; hold to skip a scene
 	"toggle_fps": [KEY_F3],  # small FPS counter in the top-right corner
+	"pause": [KEY_ESCAPE],  # pause menu
+	"mute": [KEY_M],  # mute all sound
 }
 
 

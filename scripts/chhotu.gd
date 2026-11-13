@@ -74,6 +74,23 @@ func join(new_ira: Ira) -> void:
 	ira = new_ira
 
 
+## Turns horizontal direction `from` part of the way (`weight` 0..1) toward `to`, round the up axis.
+## (Vector3.slerp built its own axis from a cross product; when the two directions were almost
+## opposite that axis came out slightly longer than 1 and Godot printed "must be normalized".)
+static func turn_toward(from: Vector3, to: Vector3, weight: float) -> Vector3:
+	var flat_from: Vector3 = Vector3(from.x, 0.0, from.z)
+	var flat_to: Vector3 = Vector3(to.x, 0.0, to.z)
+	if flat_to.length_squared() < 0.000001:
+		return from
+	if flat_from.length_squared() < 0.000001:
+		return flat_to.normalized()
+	var angle: float = flat_from.signed_angle_to(flat_to, Vector3.UP)
+	if absf(angle) < 0.0001:
+		return flat_to.normalized()  # already there: no rotation, no axis needed
+	var axis: Vector3 = Vector3.UP.normalized()  # exactly unit length
+	return flat_from.normalized().rotated(axis, angle * clampf(weight, 0.0, 1.0)).normalized()
+
+
 func look_direction() -> Vector3:
 	return Vector3(sin(look_yaw), 0.0, cos(look_yaw))
 
@@ -81,8 +98,7 @@ func look_direction() -> Vector3:
 func _process(delta: float) -> void:
 	_time += delta
 	var want: Vector3 = ira.facing if ira != null else look_direction()
-	var turned: Vector3 = _facing.slerp(want, 1.0 - pow(2.0, -delta / 0.12))
-	_facing = turned.normalized() if turned.length_squared() > 0.0001 else want
+	_facing = turn_toward(_facing, want, 1.0 - pow(2.0, -delta / 0.12))
 	var head: MeshInstance3D = _segments[0]
 	if ira != null:
 		head.global_position = head.global_position.lerp(_target(), 1.0 - pow(2.0, -delta / follow_half_life))

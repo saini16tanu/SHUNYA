@@ -42,3 +42,45 @@ static func speaker_color(speaker: String) -> Color:
 
 static func hint(id: String) -> String:
 	return str(data().get("hints", {}).get(id, ""))
+
+
+## Speaker names that have a colour in the file.
+static func speakers() -> Array[String]:
+	var names: Array[String] = []
+	for speaker: Variant in data().get("speakers", {}).keys():
+		names.append(str(speaker))
+	return names
+
+
+## Text-to-speech settings for a speaker: {"prefer": [...], "pitch": float, "rate": float, "blip": float}.
+static func voice_settings(speaker: String) -> Dictionary:
+	var voices: Dictionary = data().get("voices", {})
+	var settings: Variant = voices.get(speaker, {})
+	return settings if settings is Dictionary else {}
+
+
+## The memory for the n-th Yaad picked up: {"text": String, "doodle": String}.
+static func memory(index: int) -> Dictionary:
+	var all: Array = data().get("memories", [])
+	if all.is_empty():
+		return {"text": "", "doodle": ""}
+	var item: Variant = all[clampi(index, 0, all.size() - 1)]
+	if not item is Dictionary:
+		return {"text": str(item), "doodle": ""}
+	return {"text": str(item.get("text", "")), "doodle": str(item.get("doodle", ""))}
+
+
+static func memory_count() -> int:
+	return (data().get("memories", []) as Array).size()
+
+
+## Every conversation id in the file.
+static func conversation_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id: Variant in data().get("conversations", {}).keys():
+		ids.append(str(id))
+	return ids
+
+
+static func word_count(text: String) -> int:
+	return text.split(" ", false).size()

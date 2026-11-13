@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" path="res://scenes/chhotu.tscn" id="5_chhotu"]
 [ext_resource type="PackedScene" path="res://scenes/yaad.tscn" id="6_yaad"]
 [ext_resource type="Script" path="res://scripts/vismriti_edge.gd" id="8_vismriti"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="9_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="10_card"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="11_pause"]
+[ext_resource type="Script" path="res://scripts/wormhole.gd" id="12_wormhole"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 
 [sub_resource type="Environment" id="Environment_paper"]
@@ -38,7 +42,7 @@ size = Vector3(12, 1, 12)
 paper_color = Color(1, 0.98, 0.94, 1)
 
 [node name="FloorB" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.5, -10.25)
+position = Vector3(0, -0.5, -13.25)
 script = ExtResource("2_block")
 size = Vector3(12, 1, 11.5)
 paper_color = Color(1, 0.98, 0.94, 1)
@@ -56,27 +60,41 @@ size = Vector3(2, 2, 2)
 paper_color = Color(0.71, 0.78, 0.6, 1)
 
 [node name="Wall" type="StaticBody3D" parent="."]
-position = Vector3(-1.5, 1.5, -7)
+position = Vector3(-1.5, 1.5, -10)
 script = ExtResource("2_block")
 size = Vector3(5, 3, 0.6)
 paper_color = Color(0.91, 0.71, 0.66, 1)
 
 [node name="TowerLow" type="StaticBody3D" parent="."]
-position = Vector3(3.5, 0.75, -8)
+position = Vector3(3.5, 0.75, -11)
 script = ExtResource("2_block")
 size = Vector3(2, 1.5, 2)
 paper_color = Color(0.85, 0.73, 0.54, 1)
 
 [node name="TowerHigh" type="StaticBody3D" parent="."]
-position = Vector3(3.5, 1.4, -11.5)
+position = Vector3(3.5, 1.4, -14.5)
 script = ExtResource("2_block")
 size = Vector3(2, 2.8, 2)
 paper_color = Color(0.85, 0.73, 0.54, 1)
 
+[node name="AayamTutorial" type="Node3D" parent="."]
+
+[node name="Seedhi" type="StaticBody3D" parent="AayamTutorial"]
+position = Vector3(3, 0.6, 9)
+script = ExtResource("2_block")
+size = Vector3(1.2, 1.2, 1.2)
+paper_color = Color(0.67, 0.78, 0.9, 1)
+
+[node name="UnchiShelf" type="StaticBody3D" parent="AayamTutorial"]
+position = Vector3(4.9, 1.2, -1)
+script = ExtResource("2_block")
+size = Vector3(1.4, 2.4, 1.4)
+paper_color = Color(0.6, 0.7, 0.88, 1)
+
 [node name="Yaadein" type="Node3D" parent="."]
 
 [node name="Yaad1" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(2, 0.8, 6)
+position = Vector3(4.9, 2.85, -1)
 
 [node name="Yaad2" parent="Yaadein" instance=ExtResource("6_yaad")]
 position = Vector3(-2, 0.8, 6)
@@ -88,16 +106,16 @@ position = Vector3(-4, 1.8, 3)
 position = Vector3(-4, 2.8, 0.5)
 
 [node name="Yaad5" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(0, 1.1, -3.25)
+position = Vector3(0, 1.2, -4.75)
 
 [node name="Yaad6" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(-1.5, 0.8, -8.6)
+position = Vector3(-1.5, 0.8, -11.6)
 
 [node name="Yaad7" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(3.5, 2.3, -8)
+position = Vector3(3.5, 2.3, -11)
 
 [node name="Yaad8" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(3.5, 3.6, -11.5)
+position = Vector3(3.5, 3.6, -14.5)
 
 [node name="Vismriti" type="Node3D" parent="."]
 
@@ -121,23 +139,33 @@ length = 13
 inside = 0.9
 
 [node name="FloorBLeft" type="Node3D" parent="Vismriti"]
-position = Vector3(-6, 0.012, -10.25)
+position = Vector3(-6, 0.012, -13.25)
 rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("8_vismriti")
 length = 11.5
 
 [node name="FloorBRight" type="Node3D" parent="Vismriti"]
-position = Vector3(6, 0.012, -10.25)
+position = Vector3(6, 0.012, -13.25)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("8_vismriti")
 length = 11.5
 
 [node name="FloorBBack" type="Node3D" parent="Vismriti"]
-position = Vector3(0, 0.012, -16)
+position = Vector3(0, 0.012, -19)
 rotation = Vector3(0, 3.14159, 0)
 script = ExtResource("8_vismriti")
 length = 13
 inside = 0.9
+
+[node name="GehraKeeda" type="Node3D" parent="."]
+position = Vector3(0, 1.45, -17.5)
+script = ExtResource("12_wormhole")
+size = Vector2(1.7, 2.7)
+deep_color = Color(0.03, 0, 0.1, 1)
+bright_color = Color(0.45, 0.18, 0.85, 1)
+spin_speed = 1.6
+hum = "gehra_hum"
+double_sided_area = true
 
 [node name="Ira" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("3_ira")]
 position = Vector3(0, 0, 8)
@@ -150,3 +178,9 @@ target = NodePath("../Ira")
 ira = NodePath("../Ira")
 
 [node name="Hud" parent="." instance=ExtResource("7_hud")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("9_dialogue")]
+
+[node name="TitleCard" parent="." instance=ExtResource("10_card")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("11_pause")]

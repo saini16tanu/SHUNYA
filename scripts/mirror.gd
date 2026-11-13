@@ -1,15 +1,13 @@
 class_name Mirror
 extends Node3D
-## Ira's tall mirror. Three states: whole, cracked (glowing purple cracks) and portal (a swirling
-## wormhole). In the portal state, Ira walking into it emits `ira_entered`.
+## Ira's tall mirror. Three states: whole, cracked (glowing purple cracks, with a crack sound) and
+## portal (a humming Wormhole). In the portal state, Ira walking into it emits `ira_entered`.
 ## The node's origin is on the floor against the wall; the glass faces +Z (into the room).
 
 signal ira_entered
 
 enum State { WHOLE, CRACKED, PORTAL }
 
-const PAPER: StandardMaterial3D = preload("res://art/paper.tres")
-const WORMHOLE: Shader = preload("res://art/wormhole.gdshader")
 const GLASS_SIZE: Vector2 = Vector2(1.1, 2.2)
 const GLASS_CENTER: Vector3 = Vector3(0.0, 1.35, 0.125)
 const CRACK_CENTER: Vector3 = Vector3(0.12, 1.55, 0.14)
@@ -23,9 +21,7 @@ const CRACKS: Array[Vector4] = [
 var state: State = State.WHOLE
 var _crack: Node3D
 var _crack_light: OmniLight3D
-var _portal: MeshInstance3D
-var _portal_material: ShaderMaterial
-var _area: Area3D
+var _portal: Wormhole
 var _time: float = 0.0
 
 
@@ -47,6 +43,8 @@ func crack(animated: bool = true) -> void:
 	state = State.CRACKED
 	_crack.visible = true
 	_crack_light.visible = true
+	if animated:
+		Sound.play("crack")
 	if not animated:
 		_crack.scale = Vector3.ONE
 		return
@@ -64,24 +62,15 @@ func open_portal(animated: bool = true) -> void:
 	if state == State.WHOLE:
 		crack(false)
 	state = State.PORTAL
-	_portal.visible = true
-	_area.monitoring = true
+	_portal.open(animated)
 	if not animated:
-		_portal_material.set_shader_parameter("open_amount", 1.0)
 		_crack.visible = false
 		return
-	_portal_material.set_shader_parameter("open_amount", 0.0)
-	var tween: Tween = create_tween()
-	tween.tween_method(_set_open, 0.0, 1.0, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(_crack.hide)
+	get_tree().create_timer(1.2).timeout.connect(_crack.hide)
 
 
 func is_portal_open() -> bool:
 	return state == State.PORTAL
-
-
-func _set_open(amount: float) -> void:
-	_portal_material.set_shader_parameter("open_amount", clampf(amount, 0.0, 1.0))
 
 
 func _process(delta: float) -> void:
@@ -92,8 +81,8 @@ func _process(delta: float) -> void:
 	_crack_light.light_energy = (2.0 if state == State.PORTAL else 1.3) * flicker
 
 
-func _on_body_entered(body: Node3D) -> void:
-	if state == State.PORTAL and body is Ira:
+func _on_portal_entered() -> void:
+	if state == State.PORTAL:
 		ira_entered.emit()
 
 
@@ -147,28 +136,12 @@ func _crack_segment(from: Vector3, angle_deg: float, length: float, width: float
 
 
 func _add_portal() -> void:
-	_portal_material = ShaderMaterial.new()
-	_portal_material.shader = WORMHOLE
-	_portal = MeshInstance3D.new()
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = GLASS_SIZE + Vector2(0.06, 0.06)
-	_portal.mesh = quad
-	_portal.material_override = _portal_material
-	_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_portal = Wormhole.new()
+	_portal.size = GLASS_SIZE + Vector2(0.06, 0.06)
 	_portal.position = GLASS_CENTER + Vector3(0.0, 0.0, 0.02)
-	_portal.visible = false
+	_portal.area_offset_z = 0.33
 	add_child(_portal)
-	_area = Area3D.new()
-	_area.monitoring = false
-	_area.monitorable = false
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(GLASS_SIZE.x - 0.1, 2.0, 0.7)
-	shape.shape = box
-	shape.position = Vector3(0.0, 1.0, 0.12 + 0.35)
-	_area.add_child(shape)
-	add_child(_area)
-	_area.body_entered.connect(_on_body_entered)
+	_portal.ira_entered.connect(_on_portal_entered)
 
 
 func _box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:

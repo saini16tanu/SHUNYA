@@ -51,14 +51,27 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if _taken or not body is Ira:
+	if body is Ira:
+		collect()
+
+
+func is_taken() -> bool:
+	return _taken
+
+
+## Picks the page up: a soft chime, `collected`, and it flutters away. Only works once.
+func collect() -> void:
+	if _taken:
 		return
 	_taken = true
+	set_deferred("monitoring", false)
+	Sound.play("yaad", randf_range(0.97, 1.03))
 	collected.emit()
 	var tween: Tween = create_tween().set_parallel()
 	tween.tween_property(_pivot, "position:y", 1.2, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_pivot, "rotation:y", _pivot.rotation.y + TAU, 0.5)
-	tween.tween_property(self, "scale", Vector3.ZERO, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+	# Not all the way to zero: a zero scale can't be inverted, and Godot prints "det == 0" errors.
+	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
 	tween.chain().tween_callback(queue_free)
 
 

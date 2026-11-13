@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/memory_doodle.gd" id="2_doodle"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
 content_margin_left = 18.0
@@ -46,6 +47,44 @@ text = "TELEPORT: READY"
 theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
 theme_override_font_sizes/font_size = 20
 text = "DIMENSION: 3D"
+
+[node name="Task" type="Label" parent="."]
+visible = false
+offset_left = 26.0
+offset_top = 70.0
+offset_right = 626.0
+offset_bottom = 98.0
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_colors/font_outline_color = Color(1, 0.98, 0.94, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "TASK: Find your 8 Yaadein (0/8)"
+
+[node name="Memory" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -170.0
+offset_top = 150.0
+offset_right = 170.0
+offset_bottom = 380.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="Rows" type="VBoxContainer" parent="Memory"]
+theme_override_constants/separation = 6
+
+[node name="Doodle" type="Control" parent="Memory/Rows"]
+custom_minimum_size = Vector2(300, 170)
+script = ExtResource("2_doodle")
+
+[node name="Text" type="Label" parent="Memory/Rows"]
+theme_override_colors/font_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/font_size = 20
+text = "memory"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Hint" type="PanelContainer" parent="."]
 visible = false

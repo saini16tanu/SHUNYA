@@ -17,6 +17,12 @@ run/max_fps=60
 GameInput="*res://scripts/game_input.gd"
 DimensionManager="*res://scripts/dimension_manager.gd"
 DevTools="*res://scripts/dev_tools.gd"
+Sound="*res://scripts/sound.gd"
+Voice="*res://scripts/voice.gd"
+
+[audio]
+
+general/text_to_speech=true
 
 [debug]
 

@@ -2,19 +2,21 @@ extends Node3D
 ## Level "Ghar Room": Ira's room at night, where the story begins.
 ##
 ## 1. Opening scene: Ira wishes she were someone else, the mirror cracks, Chhotu falls out, they
-##    talk, he joins her and gives her Tez-Keeda (teleport). ENTER = next line, hold ENTER = skip.
-## 2. Tutorial hints: move -> jump on the bed -> teleport -> walk into the mirror.
-## 3. The mirror is a wormhole from the end of the opening; walking in loads the outdoor level.
-## The words all come from data/dialogue.json.
+##    talk, he joins her and gives her Tez-Keeda. Then Vismriti tears a strip out of the floor.
+##    ENTER = next line, hold ENTER = skip.
+## 2. Teach by doing: walk -> Tez-Keeda (tap SHIFT) across the torn gap -> jump on the bed.
+## 3. Then the mirror becomes a wormhole; walking in loads the outdoor level.
+## Every word comes from data/dialogue.json. Music: the calm night theme.
 
 signal opening_finished
 
-enum Step { OPENING, MOVE, JUMP, TELEPORT, PORTAL }
+enum Step { OPENING, MOVE, TELEPORT, JUMP, PORTAL }
 
 const OUTDOOR_LEVEL: String = "res://scenes/levels/ghar.tscn"
 const SKIP_HOLD_SECONDS: float = 0.8
-const MOVE_HINT_DISTANCE: float = 1.5
-const BED_TOP_Y: float = 0.45  ## standing higher than this on the bed = the jump hint is done
+const MOVE_HINT_DISTANCE: float = 1.0
+const BED_TOP_Y: float = 0.45  ## standing higher than this (on the bed) = the jump step is done
+const GAP_FAR_Z: float = 0.0  ## the torn gap runs from z = 0 to z = 2.2
 
 var step: Step = Step.OPENING
 ## Loads a level by path. Tests swap it for one that only records the path.
@@ -23,6 +25,8 @@ var _skip_hold: float = 0.0
 var _tweens: Array[Tween] = []
 var _start_position: Vector3 = Vector3.ZERO
 var _has_teleported: bool = false
+var _torn: bool = false
+var _gap_edges: Array[VismritiEdge] = []
 var _leaving: bool = false
 
 @onready var _ira: Ira = $Ira
@@ -30,10 +34,12 @@ var _leaving: bool = false
 @onready var _mirror: Mirror = $Mirror
 @onready var _hud: Hud = $Hud
 @onready var _dialogue: DialogueBox = $DialogueBox
+@onready var _torn_page: PaperBlock = $Book/TornPage
 
 
 func _ready() -> void:
 	DimensionManager.reset()
+	Sound.play_music("room_night")
 	_hud.ira = _ira
 	_hud.show_yaadein(false)
 	_mirror.ira_entered.connect(_on_portal_entered)
@@ -42,14 +48,20 @@ func _ready() -> void:
 	_chhotu.visible = false
 	if DevTools.has_flag("auto-dialogue"):
 		_dialogue.auto_advance_seconds = 0.8
-	if DevTools.has_flag("skip-opening"):
+	if DevTools.has_flag("skip-opening") or DevTools.has_flag("skip-tutorial"):
 		skip_opening()
+		if DevTools.has_flag("skip-tutorial"):
+			finish_tutorial()
 	else:
 		_play_opening()
 
 
 func is_opening() -> bool:
 	return step == Step.OPENING
+
+
+func is_torn() -> bool:
+	return _torn
 
 
 # ---- opening scene ----------------------------------------------------------------------------
@@ -71,16 +83,23 @@ func _play_opening() -> void:
 	await _wait(3.2)
 	if not is_opening():
 		return
-	await _say("opening_chhotu")
-	if not is_opening():
-		return
+	for id: String in ["opening_meet", "opening_vismriti"]:
+		await _say(id)
+		if not is_opening():
+			return
 	_chhotu.join(_ira)
 	await _wait(0.9)
 	if not is_opening():
 		return
-	_dialogue.start(DialogueData.conversation("opening_gift"))
-	_ira.unlock_teleport()  # "Hold still, didi!" - the gift comes with the first line
-	await _dialogue.finished
+	_ira.unlock_teleport()  # the gift comes with Chhotu's first line about it
+	await _say("opening_gift")
+	if not is_opening():
+		return
+	_tear_floor(true)
+	await _wait(1.2)
+	if not is_opening():
+		return
+	await _say("opening_tear")
 	if not is_opening():
 		return
 	_finish_opening()
@@ -98,15 +117,25 @@ func skip_opening() -> void:
 	_chhotu.visible = true
 	_chhotu.join(_ira)
 	_ira.unlock_teleport()
+	_tear_floor(false)
+	if is_instance_valid(_torn_page) and not _torn_page.is_queued_for_deletion():
+		_torn_page.queue_free()  # a tear that was still falling when the scene was skipped
+	for edge: VismritiEdge in _gap_edges:
+		edge.scale = Vector3.ONE
 	_finish_opening()
 
 
+## Skips the tutorial too: the mirror opens at once (dev flag `--skip-tutorial`, tests).
+func finish_tutorial() -> void:
+	if is_opening():
+		skip_opening()
+	_set_step(Step.PORTAL)
+
+
 func _finish_opening() -> void:
-	step = Step.MOVE
 	_ira.controls_locked = false
 	_start_position = _ira.global_position
-	_mirror.open_portal()
-	_show_step_hint()
+	_set_step(Step.MOVE)
 	opening_finished.emit()
 
 
@@ -137,6 +166,7 @@ func _drop_chhotu() -> void:
 	fall.tween_method(_set_chhotu_y, from.y, floor_y, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for bounce: float in [0.55, 0.2]:
 		var time: float = 0.22 if bounce > 0.3 else 0.14
+		fall.tween_callback(Sound.play.bind("land", 1.8, -8.0))
 		fall.tween_method(_set_chhotu_y, floor_y, floor_y + bounce, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		fall.tween_method(_set_chhotu_y, floor_y + bounce, floor_y, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var forward: Tween = _new_tween()  # out of the mirror, toward Ira
@@ -148,6 +178,41 @@ func _drop_chhotu() -> void:
 	look.tween_property(_chhotu, "look_yaw", 1.3, 0.5).set_trans(Tween.TRANS_SINE)
 	look.tween_interval(0.35)
 	look.tween_property(_chhotu, "look_yaw", -0.2, 0.3).set_trans(Tween.TRANS_SINE)  # ...at Ira
+
+
+## Vismriti followed Chhotu: a strip of the floor page rips away, leaving a gap with grey,
+## crumbling edges between Ira and the mirror. The place to try Tez-Keeda.
+func _tear_floor(animated: bool) -> void:
+	if _torn:
+		return
+	_torn = true
+	var near: VismritiEdge = _gap_edge(Vector3(0, 0.012, 2.2), PI)
+	var far: VismritiEdge = _gap_edge(Vector3(0, 0.012, GAP_FAR_Z), 0.0)
+	if not animated:
+		_torn_page.queue_free()
+		return
+	Sound.play("rip")
+	near.scale = Vector3(1, 1, 0.01)
+	far.scale = Vector3(1, 1, 0.01)
+	var tween: Tween = _new_tween().set_parallel()
+	tween.tween_property(_torn_page, "position:y", _torn_page.position.y - 4.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_torn_page, "rotation:x", 0.5, 0.9)
+	tween.tween_property(near, "scale", Vector3.ONE, 0.6)
+	tween.tween_property(far, "scale", Vector3.ONE, 0.6)
+	tween.chain().tween_callback(_torn_page.queue_free)
+
+
+func _gap_edge(at: Vector3, yaw: float) -> VismritiEdge:
+	var edge: VismritiEdge = VismritiEdge.new()
+	edge.length = 13.0
+	edge.inside = 0.7
+	edge.outside = 0.25
+	edge.flakes = 8
+	edge.position = at
+	edge.rotation.y = yaw
+	add_child(edge)
+	_gap_edges.append(edge)
+	return edge
 
 
 func _set_chhotu_y(y: float) -> void:
@@ -164,7 +229,7 @@ func _new_tween() -> Tween:
 	return tween
 
 
-# ---- tutorial + portal ------------------------------------------------------------------------
+# ---- teach by doing + portal --------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	if is_opening():
@@ -175,28 +240,24 @@ func _process(delta: float) -> void:
 	match step:
 		Step.MOVE:
 			if _ira.global_position.distance_to(_start_position) > MOVE_HINT_DISTANCE:
+				_set_step(Step.TELEPORT)
+		Step.TELEPORT:
+			if _has_teleported and _ira.global_position.z < GAP_FAR_Z - 0.05 and _ira.is_on_floor():
 				_set_step(Step.JUMP)
 		Step.JUMP:
 			if _ira.is_on_floor() and _ira.global_position.y > BED_TOP_Y:
-				_set_step(Step.TELEPORT)
-		Step.TELEPORT:
-			if _has_teleported:
 				_set_step(Step.PORTAL)
 
 
 func _set_step(new_step: Step) -> void:
+	if new_step == step:
+		return
 	step = new_step
-	_show_step_hint()
-
-
-func _show_step_hint() -> void:
-	var ids: Dictionary = {Step.MOVE: "move", Step.JUMP: "jump", Step.TELEPORT: "teleport", Step.PORTAL: "portal"}
+	var ids: Dictionary = {Step.MOVE: "move", Step.TELEPORT: "teleport", Step.JUMP: "jump", Step.PORTAL: "portal"}
 	_hud.show_hint(DialogueData.hint(str(ids.get(step, ""))))
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_opening() and event.is_action_pressed("dimension"):
-		DimensionManager.toggle_flat()
+	if step == Step.PORTAL:
+		_mirror.open_portal()
+		_dialogue.start(DialogueData.conversation("room_portal"))
 
 
 func _on_ira_teleported(_from: Vector3, _to: Vector3) -> void:
@@ -207,6 +268,7 @@ func _on_portal_entered() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	Sound.play("teleport", 0.7)
 	change_scene.call(OUTDOOR_LEVEL)
 
 

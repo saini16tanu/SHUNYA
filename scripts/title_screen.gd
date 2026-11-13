@@ -1,3 +1,4 @@
+class_name TitleScreen
 extends Control
 ## Title screen: "SHUNYA" on a paper card, the line about remembering, and "press any key".
 ## Any key, mouse click or gamepad button opens Ira's room.
@@ -13,6 +14,7 @@ var _starting: bool = false
 
 
 func _ready() -> void:
+	Sound.play_music("room_night")
 	_card.scale = Vector2(0.9, 0.9)
 	_card.modulate.a = 0.0
 	var tween: Tween = create_tween().set_parallel()  # the card pops up like a pop-up book page

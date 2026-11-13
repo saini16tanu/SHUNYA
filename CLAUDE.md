@@ -47,6 +47,7 @@ godot --path .                                              # play
 godot --path . -e                                           # open the editor
 godot --headless --path . --quit-after 300                  # headless smoke run: must print no errors
 godot --headless --path . res://tests/test_runner.tscn      # tests; exit code = number of failures
+python3 tools/make_audio.py                                 # remake all sounds + music (then --import)
 ```
 
 Dev helpers (autoload `DevTools`, any scene; the window must stay in front, macOS throttles
@@ -54,41 +55,61 @@ hidden windows). Put a scene path before `--` to start there:
 
 ```sh
 godot --path . res://scenes/levels/ghar_room.tscn -- --auto-dialogue --screenshot=/tmp/a.png --frames=600
-godot --path . res://scenes/levels/ghar.tscn -- --fps-report    # ~6 s, prints average / 1% low FPS
+godot --path . res://scenes/levels/ghar.tscn -- --skip-intro --fps-report   # ~6 s, average / 1% low FPS
 ```
 
 Flags: `--screenshot=PATH` (+ `--frames=N`, default 90), `--flat` (2D at frame 20), `--fps-report`,
-`--skip-opening` and `--auto-dialogue` (Ira's room). In game, F3 shows/hides the FPS counter.
+`--quit-frames=N`, `--auto-dialogue`, `--skip-opening` / `--skip-tutorial` (room), `--skip-intro`
+(outdoor). In game: F3 FPS counter, ESC pause menu, M mute.
+
+Quitting: always `Sound.quit_game()`, never `get_tree().quit()`. A sound still playing at quit is
+reported as "ObjectDB instances leaked at exit"; quit_game() stops everything and waits a few
+frames first. (For Godot's own `--quit-after`, DevTools does the same a few frames early.)
 
 Performance budget (MacBook Air M2, no fan): 60 FPS cap + VSync, one directional light with
 2-split shadows (2048 atlas, 20 m distance), no glow / SSAO / SSR. Effects are unshaded shaders or
 emission, not extra lights.
 
-## Story flow
+## Story flow and rules
 
-Title (`scenes/title.tscn`, main scene) -> Ira's room (`ghar_room`: opening scene, tutorial) ->
-mirror wormhole -> outdoor level `ghar`. All dialogue lines and tutorial hints live in
-`data/dialogue.json` (edit there, not in code).
+Title (`scenes/title.tscn`, main scene) -> Ira's room (`ghar_room`: opening scene; teach by doing:
+walk, Tez-Keeda over the torn floor, jump on the bed; then the mirror opens) -> outdoor level
+`ghar` ("Ghar ke Bahar": Aayam Chakra lesson on the 2D shelf, long-jump gap, TASK find 8 Yaadein,
+Gehra-Keeda) -> "Chapter 1 complete" card -> title.
+
+- All words live in `data/dialogue.json`: conversations, memories, hints, voices. Every line
+  under 12 words, at most 3 lines per conversation (a test checks).
+- Lines are spoken by macOS text-to-speech (autoload `Voice`); without TTS the box types with blips.
+- Keys: tap SHIFT (or X) = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~6.8 m;
+  a normal jump is ~4 m), C = Aayam Chakra (locked until Chhotu teaches it outside).
+- 2D is "flat paper": blocks from `DimensionSystem.FLAT_FRONT` in front of Ira's plane to
+  `FLAT_BEHIND` behind it are solid for her (and that is all the 2D camera shows).
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `scenes/title.tscn`, `scripts/title_screen.gd` | title screen, any key starts |
-| `scenes/levels/ghar_room.tscn`, `scripts/ghar_room.gd` | Ira's room at night: opening scene (hold ENTER skips), tutorial hints, portal |
-| `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | outdoor level: paper blocks, 8 Yaadein, Vismriti edges, Ira, camera, Chhotu, HUD |
-| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: movement, jump, teleport (Tez-Keeda, can be locked), flat look in 2D |
+| `scenes/title.tscn`, `scripts/title_screen.gd` | `TitleScreen`, any key starts |
+| `scenes/levels/ghar_room.tscn`, `scripts/ghar_room.gd` | Ira's room at night: opening scene (hold ENTER skips), tutorial steps, portal |
+| `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | "Ghar ke Bahar": 2D tutorial (Seedhi + Unchi Shelf), long-jump gap, 8 Yaadein, Vismriti edges, Gehra-Keeda |
+| `scenes/ira.tscn`, `scripts/ira.gd` | Ira: walk, jump, long jump, teleport (can be locked), flat-paper 2D, footsteps |
 | `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks); side view + orthographic in 2D |
 | `scripts/chhotu.gd` | Chhotu (visual only): follows Ira, or "free" in the opening scene until `join()` |
-| `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, ENTER to continue |
-| `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: reads conversations, speaker colours, hints |
-| `scripts/mirror.gd` | `Mirror`: whole -> cracked -> wormhole portal (`art/wormhole.gdshader`) |
-| `scenes/yaad.tscn`, `scripts/yaad.gd` | `Yaad`: glowing memory page to collect (group `yaadein`) |
-| `scripts/vismriti_edge.gd` | `VismritiEdge`: grey dissolving strip at a level edge (`art/vismriti.gdshader`), visual only |
-| `scripts/hud.gd` | HUD: YAADEIN, TELEPORT, DIMENSION, hint tag, F3 FPS |
-| `scripts/dimension_manager.gd` | autoload `DimensionManager` (class `DimensionSystem`): the current dimension |
+| `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, spoken (or blips), ENTER to continue |
+| `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: conversations, memories, hints, speaker colours, voices |
+| `scripts/sound.gd` | autoload `Sound` (`SoundSystem`): effects pool, music cross-fade, volumes, mute, settings file, `quit_game()` |
+| `scripts/voice.gd` | autoload `Voice` (`VoiceSystem`): text-to-speech per speaker, fallback detection |
+| `tools/make_audio.py` | makes every `art/sfx/*.wav` and `art/music/*.wav` (stdlib Python, loops via WAV smpl chunk) |
+| `scripts/mirror.gd` | `Mirror`: whole -> cracked -> portal (a `Wormhole`) |
+| `scripts/wormhole.gd` | `Wormhole`: swirling oval (`art/wormhole.gdshader`), walk-in area, hum |
+| `scenes/yaad.tscn`, `scripts/yaad.gd` | `Yaad`: glowing memory page; `collect()` (group `yaadein`) |
+| `scripts/vismriti_edge.gd` | `VismritiEdge`: grey dissolving strip + crackle at a level edge; `pull_back()` |
+| `scripts/hud.gd`, `scripts/memory_doodle.gd` | HUD: YAADEIN, TELEPORT, DIMENSION, TASK, hint tag, memory flash (code-drawn doodles), F3 FPS |
+| `scenes/title_card.tscn`, `scripts/title_card.gd` | `TitleCard`: place names and the chapter end card |
+| `scenes/pause_menu.tscn`, `scripts/pause_menu.gd` | `PauseMenu` (ESC): Resume, Controls, Settings, Quit; `art/paper_theme.tres` |
+| `scripts/dimension_manager.gd` | autoload `DimensionManager` (class `DimensionSystem`): the current dimension, 2D slice size |
 | `scripts/game_input.gd` | autoload `GameInput`: all key bindings |
 | `scripts/dev_tools.gd` | autoload `DevTools`: command-line dev helpers |
 | `scripts/paper_block.gd` | `PaperBlock`: a paper box with ink outline and collider (floors, platforms, walls, furniture) |
-| `art/` | shared materials and shaders |
+| `art/` | shared materials, shaders, `sfx/`, `music/` |
 | `tests/test_runner.tscn` | headless tests, no addons |
