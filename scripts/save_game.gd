@@ -3,7 +3,7 @@ extends Node
 ## Autoload "SaveGame": progress in user://save.cfg, so Continue on the title screen picks up
 ## where you left off.
 ##   scene    - the level to continue in (res:// path)
-##   chapter  - 1 (Ira's room, Ghar ke Bahar) or 2 (Chamak Nagar)
+##   chapter  - 1 (Ira's room, Patang Nagar) or 2 (Chamak Nagar)
 ##   yaadein  - per level, the names of the Yaadein already found there
 ##   unlocked - powers kept forever (e.g. "poster_walk")
 ## Levels call reach() when they start and found_yaad()/lost_yaad() as the player plays.

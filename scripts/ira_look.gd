@@ -1,48 +1,43 @@
 class_name IraLook
 extends Node3D
 ## Ira's look, built from Godot shapes in SHUNYA's paper-craft style (flat colours + ink outlines,
-## no downloads), after the concept sheet "IRA - The Memory Finder" (art/reference/):
-## warm brown skin, a small bindi, big brown eyes, a gentle smile, small gold earrings; voluminous
-## wavy black hair with ONE thick braid down her back and colourful beads; an olive oversized
-## jacket with patches and round pins, sleeves pushed up; a maroon patterned tank and a necklace;
-## cropped frayed blue jeans with tiny flowers; thread bangles; a slouchy patchwork backpack slung
-## over her right shoulder with tassel keychains; olive canvas high-tops with white soles.
-## The "champion" variant (Chapter 2) is the same design in gold and black with a crown headset.
-## Face is on +Z (her right hand is on -X), origin at her feet. Slightly big head.
+## no downloads). Slim and slender: fair skin, light freckles, big blue-grey eyes with highlights,
+## rosy cheeks, a small smile; chestnut-brown hair in two space buns with a small star clip; a
+## fitted pastel-lavender cropped hoodie with a soft purple glow trim (Chhotu's colour), a denim
+## skirt, striped knee socks, white sneakers and a small moon-shaped backpack.
+## The "champion" variant (Chamak Nagar) is the same design in black and gold with a crown headset.
+## Face is on +Z (her right hand is on -X), origin at her feet. Slightly big head for a cute,
+## clear silhouette from far away (two buns on top read even as a tiny shape).
 ##
 ## Life (driven by Ira: set_motion / on_jump / on_land / happy): breathing, blinking, a look-around
-## when idle, run bounce with swinging limbs, squash and stretch, a braid and backpack tassels that
-## swing on springs, and a happy pose for a Yaad. In 2D the Flattener above turns it into a flat
-## paper cutout of the same design.
+## when idle, run bounce with swinging limbs, squash and stretch, buns that bounce on a spring, and
+## a happy pose. In 2D the Flattener above turns it into a flat paper cutout of the same design.
 
 const INK: Material = preload("res://art/ink_outline.tres")
 const IDLE_LOOK_AFTER: float = 4.0
 const HAPPY_SECONDS: float = 0.9
-const BEADS: Array[Color] = [Color(0.85, 0.2, 0.18), Color(0.95, 0.75, 0.2), Color(0.15, 0.62, 0.6), Color(0.55, 0.3, 0.8)]
-const GOLD: Color = Color(0.93, 0.74, 0.3)
 
-## Every colour of the outfit, per variant (concept palette: dark brown, terracotta, olive, red,
-## slate blue, mustard).
+## Every colour of the outfit, per variant.
 const PALETTES: Dictionary = {
 	"memory_finder": {
-		"skin": Color(0.62, 0.42, 0.3), "hair": Color(0.08, 0.06, 0.07), "eye": Color(0.36, 0.2, 0.1),
-		"jacket": Color(0.45, 0.48, 0.26), "jacket_dark": Color(0.36, 0.39, 0.2), "shirt": Color(0.45, 0.13, 0.16),
-		"shirt_dots": Color(0.9, 0.62, 0.35), "jeans": Color(0.33, 0.47, 0.68), "fray": Color(0.78, 0.85, 0.93),
-		"shoe": Color(0.42, 0.45, 0.26), "sole": Color(0.97, 0.96, 0.92), "strap": Color(0.33, 0.22, 0.15),
-		"pack": [Color(0.78, 0.4, 0.27), Color(0.9, 0.7, 0.25), Color(0.47, 0.5, 0.28), Color(0.38, 0.47, 0.6)],
-		"patches": [Color(0.78, 0.4, 0.27), Color(0.38, 0.47, 0.6), Color(0.9, 0.7, 0.25)],
-		"pins": [Color(0.85, 0.2, 0.18), Color(0.15, 0.62, 0.6)],
-		"bindi": Color(0.55, 0.08, 0.12), "glow": 0.0,
+		"skin": Color(0.98, 0.86, 0.78), "hair": Color(0.45, 0.26, 0.16), "hair_dark": Color(0.36, 0.2, 0.12),
+		"eye": Color(0.45, 0.55, 0.66), "cheek": Color(0.97, 0.6, 0.62), "freckle": Color(0.78, 0.55, 0.44),
+		"hoodie": Color(0.8, 0.74, 0.95), "hoodie_dark": Color(0.7, 0.63, 0.88), "trim": Color(0.66, 0.4, 1.0),
+		"skirt": Color(0.36, 0.5, 0.72), "skirt_seam": Color(0.88, 0.78, 0.5),
+		"sock": Color(0.98, 0.97, 0.95), "stripe": Color(0.72, 0.62, 0.92),
+		"shoe": Color(0.98, 0.98, 0.97), "sole": Color(0.82, 0.8, 0.84), "lace": Color(0.66, 0.4, 1.0),
+		"moon": Color(0.98, 0.9, 0.55), "moon_dark": Color(0.85, 0.74, 0.4), "clip": Color(1.0, 0.85, 0.35),
+		"glow": 1.6,
 	},
 	"champion": {
-		"skin": Color(0.62, 0.42, 0.3), "hair": Color(0.08, 0.06, 0.07), "eye": Color(0.36, 0.2, 0.1),
-		"jacket": Color(0.1, 0.09, 0.11), "jacket_dark": Color(0.06, 0.05, 0.07), "shirt": Color(0.95, 0.75, 0.25),
-		"shirt_dots": Color(0.1, 0.09, 0.11), "jeans": Color(0.12, 0.11, 0.14), "fray": Color(0.95, 0.78, 0.3),
-		"shoe": Color(0.95, 0.75, 0.25), "sole": Color(0.1, 0.09, 0.11), "strap": Color(0.95, 0.75, 0.25),
-		"pack": [Color(0.95, 0.75, 0.25), Color(0.1, 0.09, 0.11), Color(0.95, 0.75, 0.25), Color(0.1, 0.09, 0.11)],
-		"patches": [Color(0.95, 0.75, 0.25), Color(0.95, 0.75, 0.25), Color(0.95, 0.75, 0.25)],
-		"pins": [Color(0.95, 0.75, 0.25), Color(1.0, 0.9, 0.5)],
-		"bindi": Color(0.95, 0.75, 0.25), "glow": 0.8,
+		"skin": Color(0.98, 0.86, 0.78), "hair": Color(0.1, 0.08, 0.09), "hair_dark": Color(0.05, 0.04, 0.05),
+		"eye": Color(0.45, 0.55, 0.66), "cheek": Color(0.97, 0.6, 0.62), "freckle": Color(0.78, 0.55, 0.44),
+		"hoodie": Color(0.1, 0.09, 0.11), "hoodie_dark": Color(0.06, 0.05, 0.07), "trim": Color(1.0, 0.78, 0.25),
+		"skirt": Color(0.12, 0.11, 0.14), "skirt_seam": Color(1.0, 0.78, 0.25),
+		"sock": Color(0.1, 0.09, 0.11), "stripe": Color(1.0, 0.78, 0.25),
+		"shoe": Color(1.0, 0.8, 0.3), "sole": Color(0.1, 0.09, 0.11), "lace": Color(0.1, 0.09, 0.11),
+		"moon": Color(1.0, 0.8, 0.3), "moon_dark": Color(0.8, 0.6, 0.2), "clip": Color(1.0, 0.85, 0.35),
+		"glow": 1.2,
 	},
 }
 
@@ -60,9 +55,9 @@ var _squash: Vector3 = Vector3.ONE
 var _last_vertical: float = 0.0
 var _materials: Dictionary = {}
 var _pal: Dictionary = {}
-## Spring for the braid and tassels: x = swing back/forward, y = side to side.
-var _swing: Vector2 = Vector2.ZERO
-var _swing_speed: Vector2 = Vector2.ZERO
+## Spring for the buns and the backpack: x = bounce up/down, y = side to side.
+var _bounce: Vector2 = Vector2.ZERO
+var _bounce_speed: Vector2 = Vector2.ZERO
 
 var _body: Node3D
 var _torso: Node3D
@@ -71,9 +66,10 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
-var _braid: Array[Node3D] = []
-var _tassels: Array[Node3D] = []
+var _buns: Array[Node3D] = []
+var _pack: Node3D
 var _eyes: Array[Node3D] = []
+var _smile: Node3D
 
 
 func _ready() -> void:
@@ -81,12 +77,13 @@ func _ready() -> void:
 	_body = _pivot(self, Vector3.ZERO)
 	_leg_l = _build_leg(-1.0)
 	_leg_r = _build_leg(1.0)
-	_torso = _pivot(_body, Vector3(0, 0.42, 0))
-	_build_jacket()
+	_build_skirt()
+	_torso = _pivot(_body, Vector3(0, 0.5, 0))
+	_build_hoodie()
 	_build_backpack()
 	_arm_l = _build_arm(-1.0)
 	_arm_r = _build_arm(1.0)
-	_head = _pivot(_torso, Vector3(0, 0.46, 0))
+	_head = _pivot(_torso, Vector3(0, 0.33, 0))
 	_build_head()
 
 
@@ -99,26 +96,40 @@ func set_motion(ground_speed: float, is_on_floor: bool, vertical: float) -> void
 
 func on_jump(long: bool) -> void:
 	_squash = Vector3(0.84, 1.2, 0.84) if not long else Vector3(0.8, 1.12, 1.15)
-	_swing_speed.x += 4.0 if long else 2.5
+	_bounce_speed.x += 4.0 if long else 2.5
 
 
 func on_land(strength: float) -> void:
 	_squash = Vector3(1.0 + 0.22 * strength, 1.0 - 0.28 * strength, 1.0 + 0.22 * strength)
-	_swing_speed.x -= 4.0 * strength
+	_bounce_speed.x -= 5.0 * strength
 
 
 func happy() -> void:
 	_happy_left = HAPPY_SECONDS
 	_squash = Vector3(0.9, 1.12, 0.9)
-	_swing_speed += Vector2(3.0, 2.0)
+	_bounce_speed += Vector2(3.0, 2.0)
 
 
 func is_happy() -> bool:
 	return _happy_left > 0.0
 
 
-func braid_swing() -> float:
-	return _swing.x
+## How far the buns are bouncing right now (0 = still).
+func bun_bounce() -> float:
+	return _bounce.length()
+
+
+## Names of the outfit pieces (for tests: the old outfit must be gone).
+func part_names() -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	_collect_names(self, names)
+	return names
+
+
+func _collect_names(node: Node, names: PackedStringArray) -> void:
+	for child: Node in node.get_children():
+		names.append(str(child.name))
+		_collect_names(child, names)
 
 
 func _process(delta: float) -> void:
@@ -130,12 +141,12 @@ func _process(delta: float) -> void:
 	_squash = _squash.lerp(Vector3.ONE, 1.0 - exp(-delta * 11.0))
 	_body.scale = _squash
 	var swing: float = sin(_run_phase)
-	_body.position.y = absf(swing) * 0.05 * run
-	_torso.rotation.x = 0.14 * run
+	_body.position.y = absf(swing) * 0.06 * run  # run bounce
+	_torso.rotation.x = 0.12 * run
 	var breath: float = sin(_time * 2.4) * (1.0 - run)
-	_torso.scale = Vector3(1.0 + 0.012 * breath, 1.0 + 0.02 * breath, 1.0 + 0.012 * breath)
+	_torso.scale = Vector3(1.0 + 0.015 * breath, 1.0 + 0.022 * breath, 1.0 + 0.015 * breath)
 	var legs: float = 0.75 * swing * run
-	var arm_lift: float = 0.12
+	var arm_lift: float = 0.1
 	if not on_floor:  # in the air: one knee up, arms out for balance
 		_leg_l.rotation.x = lerpf(_leg_l.rotation.x, -0.55, 1.0 - exp(-delta * 12.0))
 		_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 0.25, 1.0 - exp(-delta * 12.0))
@@ -149,11 +160,12 @@ func _process(delta: float) -> void:
 	if _happy_left > 0.0:  # arms up, a little hop, eyes squeezed in a smile (^ ^)
 		var p: float = 1.0 - _happy_left / HAPPY_SECONDS
 		raise = sin(p * PI)
-		_body.position.y += 0.12 * sin(minf(p * 2.0, 1.0) * PI)
+		_body.position.y += 0.14 * sin(minf(p * 2.0, 1.0) * PI)
 	_arm_l.rotation.z = lerpf(_arm_l.rotation.z, -arm_lift - 2.3 * raise, 1.0 - exp(-delta * 14.0))
 	_arm_r.rotation.z = lerpf(_arm_r.rotation.z, arm_lift + 2.3 * raise, 1.0 - exp(-delta * 14.0))
 	for eye: Node3D in _eyes:
 		eye.scale.y = lerpf(eye.scale.y, 0.25 if raise > 0.3 else _blink(), 1.0 - exp(-delta * 20.0))
+	_smile.scale = Vector3.ONE * (1.0 + 0.5 * raise)
 	var look: float = 0.0
 	if _idle_time > IDLE_LOOK_AFTER:
 		var t: float = _idle_time - IDLE_LOOK_AFTER
@@ -163,20 +175,20 @@ func _process(delta: float) -> void:
 	_update_springs(delta, swing, run)
 
 
-## Braid and tassels: a damped spring pushed by running (backwards), steps (side to side) and
-## jumps/landings (kicks).
+## Buns and backpack: a damped spring kicked by steps, jumps and landings.
 func _update_springs(delta: float, swing: float, run: float) -> void:
 	var vertical_change: float = (vertical_speed - _last_vertical) if not on_floor else 0.0
 	_last_vertical = vertical_speed
-	var target: Vector2 = Vector2(0.35 * run + clampf(-vertical_speed * 0.04, -0.3, 0.4), 0.25 * swing * run)
-	_swing_speed += ((target - _swing) * 60.0 - _swing_speed * 7.0) * delta
-	_swing_speed.x -= vertical_change * 0.03
-	_swing += _swing_speed * delta
-	_swing = _swing.clamp(Vector2(-0.6, -0.6), Vector2(0.9, 0.6))
-	for i: int in _braid.size():  # each braid segment bends a bit more than the one above it
-		_braid[i].rotation = Vector3(_swing.x * (0.35 + 0.15 * i), 0.0, _swing.y * (0.4 + 0.12 * i))
-	for k: int in _tassels.size():
-		_tassels[k].rotation = Vector3(_swing.x * 1.4, 0.0, _swing.y * 1.6 * (1.0 if k % 2 == 0 else -1.0))
+	var target: Vector2 = Vector2(0.25 * absf(swing) * run + clampf(-vertical_speed * 0.03, -0.25, 0.3), 0.2 * swing * run)
+	_bounce_speed += ((target - _bounce) * 90.0 - _bounce_speed * 8.0) * delta
+	_bounce_speed.x -= vertical_change * 0.03
+	_bounce += _bounce_speed * delta
+	_bounce = _bounce.clamp(Vector2(-0.5, -0.5), Vector2(0.6, 0.5))
+	for i: int in _buns.size():
+		var side: float = -1.0 if i == 0 else 1.0
+		_buns[i].scale = Vector3(1.0 + 0.25 * _bounce.x, 1.0 - 0.3 * _bounce.x, 1.0 + 0.25 * _bounce.x)
+		_buns[i].rotation.z = -0.3 * _bounce.y + 0.1 * side * _bounce.x
+	_pack.rotation = Vector3(0.12 + 0.5 * _bounce.x, 0.0, 0.4 * _bounce.y)
 
 
 func _blink() -> float:
@@ -190,143 +202,136 @@ func _c(key: String) -> Color:
 
 # ---- building ---------------------------------------------------------------------------------
 
+## A slim leg: striped knee sock over a bare knee, and a white sneaker.
 func _build_leg(side: float) -> Node3D:
-	var hip: Node3D = _pivot(_body, Vector3(0.085 * side, 0.42, 0))
-	_cylinder(hip, 0.074, 0.068, 0.25, Vector3(0, -0.125, 0), _c("jeans"))  # cropped jeans
-	_torus(hip, 0.058, 0.08, Vector3(0, -0.25, 0), Vector3.ZERO, _c("fray"))  # frayed hem
-	for f: Vector3 in [Vector3(0.05 * side, -0.06, 0.06), Vector3(-0.02 * side, -0.17, 0.068)]:
-		_flower(hip, f)  # tiny embroidered flowers
-	_cylinder(hip, 0.05, 0.05, 0.06, Vector3(0, -0.28, 0), _c("skin"))  # ankle peeking out
-	_box(hip, Vector3(0.12, 0.13, 0.2), Vector3(0, -0.33, 0.03), _c("shoe"))  # olive high-top
-	_box(hip, Vector3(0.135, 0.045, 0.235), Vector3(0, -0.4, 0.035), _c("sole"))  # white sole
-	_box(hip, Vector3(0.125, 0.04, 0.06), Vector3(0, -0.375, 0.12), _c("sole"))  # toe cap
-	for k: int in 2:  # colourful laces
-		_box(hip, Vector3(0.06, 0.012, 0.012), Vector3(0, -0.29 - k * 0.03, 0.135), BEADS[k + 1], 0.0, false)
+	var hip: Node3D = _pivot(_body, Vector3(0.065 * side, 0.46, 0))
+	hip.name = "LegL" if side < 0.0 else "LegR"
+	_cylinder(hip, 0.045, 0.042, 0.2, Vector3(0, -0.1, 0), _c("skin"))  # thigh/knee
+	_cylinder(hip, 0.041, 0.036, 0.2, Vector3(0, -0.29, 0), _c("sock"))  # knee sock
+	for k: int in 3:  # stripes
+		_torus(hip, 0.036, 0.046, Vector3(0, -0.21 - k * 0.06, 0), Vector3.ZERO, _c("stripe"))
+	_box(hip, Vector3(0.09, 0.08, 0.17), Vector3(0, -0.41, 0.03), _c("shoe"))  # sneaker
+	_box(hip, Vector3(0.1, 0.03, 0.19), Vector3(0, -0.445, 0.035), _c("sole"))
+	_box(hip, Vector3(0.05, 0.012, 0.012), Vector3(0, -0.385, 0.12), _c("lace"), 0.0, false)
 	return hip
 
 
-func _build_jacket() -> void:
-	_cylinder(_torso, 0.17, 0.19, 0.42, Vector3(0, 0.21, 0), _c("shirt"))  # maroon tank underneath
-	for k: int in 3:  # geometric pattern on the tank
-		var diamond: MeshInstance3D = _box(_torso, Vector3(0.03, 0.03, 0.01), Vector3(-0.035 + k * 0.035, 0.24, 0.19), _c("shirt_dots"), 0.0, false)
-		diamond.rotation.z = PI / 4.0
-	_box(_torso, Vector3(0.11, 0.012, 0.01), Vector3(0, 0.2, 0.19), _c("shirt_dots"), 0.0, false)
-	_torus(_torso, 0.085, 0.095, Vector3(0, 0.43, 0.02), Vector3(-25, 0, 0), Color(0.25, 0.18, 0.15))  # necklace
-	_sphere(_torso, 0.014, Vector3(0, 0.36, 0.115), GOLD, 0.3, false, false)  # pendant
-	for side: float in [-1.0, 1.0]:  # open oversized jacket: two front panels and the back
-		var panel: MeshInstance3D = _box(_torso, Vector3(0.17, 0.44, 0.1), Vector3(0.135 * side, 0.21, 0.13), _c("jacket"))
-		panel.rotation.y = -0.38 * side
-		var lapel: MeshInstance3D = _prism(_torso, Vector3(0.07, 0.17, 0.03), Vector3(0.08 * side, 0.35, 0.19), _c("jacket_dark"))
-		lapel.rotation = Vector3(0, 0, PI)
-	_box(_torso, Vector3(0.46, 0.44, 0.2), Vector3(0, 0.21, -0.07), _c("jacket"))  # back + sides
-	_box(_torso, Vector3(0.47, 0.06, 0.24), Vector3(0, 0.0, -0.05), _c("jacket_dark"))  # hem band
-	var patches: Array = _pal["patches"]
-	_box(_torso, Vector3(0.07, 0.07, 0.012), Vector3(0.16, 0.13, 0.215), patches[0]).rotation.z = 0.2  # patches
-	_cylinder(_torso, 0.035, 0.035, 0.012, Vector3(-0.17, 0.07, 0.205), patches[1]).rotation.x = PI / 2.0
-	for k: int in 3:  # patchwork on the back, like the concept
-		_box(_torso, Vector3(0.06, 0.06, 0.012), Vector3(0.1 - k * 0.08, 0.12 + (k % 2) * 0.12, -0.175), patches[k])
-	var pins: Array = _pal["pins"]
-	for k: int in 3:  # round pins on the jacket front
-		var pin: MeshInstance3D = _cylinder(_torso, 0.021, 0.021, 0.012, Vector3(0.15 + (k % 2) * 0.03, 0.3 - k * 0.04, 0.21), pins[k % 2], _pal["glow"])
-		pin.rotation.x = PI / 2.0
+## A short A-line denim skirt with a seam and two little pockets.
+func _build_skirt() -> void:
+	var skirt: MeshInstance3D = _cylinder(_body, 0.13, 0.19, 0.17, Vector3(0, 0.46, 0), _c("skirt"))
+	skirt.name = "Skirt"
+	_torus(_body, 0.13, 0.142, Vector3(0, 0.54, 0), Vector3.ZERO, _c("skirt_seam"))  # waistband stitch
+	_box(_body, Vector3(0.012, 0.15, 0.01), Vector3(0, 0.46, 0.17), _c("skirt_seam"), 0.0, false).rotation.x = -0.35
+	for side: float in [-1.0, 1.0]:
+		var pocket: MeshInstance3D = _box(_body, Vector3(0.06, 0.05, 0.01), Vector3(0.08 * side, 0.48, 0.155), _c("skirt").darkened(0.12), 0.0, false)
+		pocket.rotation.x = -0.35
 
 
-## Slouchy patchwork backpack, slung over her right shoulder (-X), hanging at her back-right.
+## Fitted, cropped lavender hoodie; the hood folded at the back; a soft purple glowing trim.
+func _build_hoodie() -> void:
+	var body: MeshInstance3D = _cylinder(_torso, 0.13, 0.135, 0.3, Vector3(0, 0.14, 0), _c("hoodie"))
+	body.name = "Hoodie"
+	body.scale = Vector3(1.0, 1.0, 0.82)
+	_torus(_torso, 0.128, 0.142, Vector3(0, 0.0, 0), Vector3.ZERO, _c("trim"), _pal["glow"])  # glowing hem
+	_box(_torso, Vector3(0.11, 0.06, 0.02), Vector3(0, 0.05, 0.11), _c("hoodie_dark"))  # front pocket
+	var hood: MeshInstance3D = _sphere(_torso, 1.0, Vector3(0, 0.27, -0.09), _c("hoodie_dark"))
+	hood.scale = Vector3(0.13, 0.07, 0.06)
+	_torus(_torso, 0.062, 0.074, Vector3(0, 0.3, -0.02), Vector3(90, 0, 0), _c("trim"), _pal["glow"])  # glowing neckline
+	for side: float in [-1.0, 1.0]:  # drawstrings
+		_box(_torso, Vector3(0.008, 0.09, 0.008), Vector3(0.03 * side, 0.22, 0.112), _c("sock"), 0.0, false)
+		_sphere(_torso, 0.01, Vector3(0.03 * side, 0.17, 0.117), _c("trim"), _pal["glow"], false, false)
+
+
+## A small moon-shaped backpack (a crescent) on two straps, with a tiny star charm.
 func _build_backpack() -> void:
-	var pack: Node3D = _pivot(_torso, Vector3(-0.13, 0.17, -0.2))
-	pack.rotation = Vector3(0.1, 0.35, 0.08)
-	var colors: Array = _pal["pack"]
-	for k: int in 4:  # patchwork squares
-		var square: MeshInstance3D = _box(pack, Vector3(0.13, 0.14, 0.12), Vector3(-0.065 + (k % 2) * 0.13, 0.07 - floori(k / 2.0) * 0.14, -0.03), colors[k])
-		square.rotation.z = 0.04 * (k - 1.5)
-	var flap: MeshInstance3D = _sphere(pack, 1.0, Vector3(0, 0.15, -0.03), colors[0])
-	flap.scale = Vector3(0.14, 0.07, 0.08)  # slouchy top
-	_box(pack, Vector3(0.03, 0.06, 0.01), Vector3(0, 0.1, -0.095), _pal["strap"])  # buckle strap
-	_box(_torso, Vector3(0.045, 0.32, 0.02), Vector3(-0.11, 0.25, 0.205), _pal["strap"]).rotation.x = -0.1  # strap
-	for k: int in 2:  # tassel keychains that swing
-		var tassel: Node3D = _pivot(pack, Vector3(-0.09 + k * 0.18, -0.12, -0.06))
-		_cylinder(tassel, 0.006, 0.006, 0.06, Vector3(0, -0.03, 0), _pal["strap"])
-		_sphere(tassel, 0.015, Vector3(0, -0.065, 0), BEADS[k * 2])
-		_cylinder(tassel, 0.012, 0.024, 0.07, Vector3(0, -0.11, 0), BEADS[k * 2 + 1])
-		_tassels.append(tassel)
+	_pack = _pivot(_torso, Vector3(0, 0.2, -0.12))
+	_pack.name = "MoonPack"
+	var moon: MeshInstance3D = _cylinder(_pack, 0.11, 0.11, 0.06, Vector3(0, -0.06, -0.03), _c("moon"))
+	moon.rotation.x = PI / 2.0
+	var bite: MeshInstance3D = _cylinder(_pack, 0.085, 0.085, 0.065, Vector3(0.06, -0.02, -0.035), _c("hoodie"))  # crescent cut-out
+	bite.rotation.x = PI / 2.0
+	_sphere(_pack, 0.012, Vector3(-0.05, -0.06, -0.068), _c("moon_dark"), 0.0, false, false)  # crater
+	_sphere(_pack, 0.008, Vector3(-0.07, -0.1, -0.066), _c("moon_dark"), 0.0, false, false)
+	_star(_pack, Vector3(0.0, -0.17, -0.04), 0.022, _c("clip"))
+	for side: float in [-1.0, 1.0]:  # straps over the shoulders
+		_box(_torso, Vector3(0.018, 0.2, 0.01), Vector3(0.085 * side, 0.17, 0.108), _c("hoodie_dark").darkened(0.15), 0.0, false)
 
 
 func _build_arm(side: float) -> Node3D:
-	var shoulder: Node3D = _pivot(_torso, Vector3(0.225 * side, 0.38, 0))
-	_cylinder(shoulder, 0.078, 0.085, 0.22, Vector3(0, -0.1, 0), _c("jacket"))  # baggy sleeve, pushed up
-	_torus(shoulder, 0.055, 0.092, Vector3(0, -0.22, 0), Vector3.ZERO, _c("jacket_dark"))  # bunched cuff
-	_cylinder(shoulder, 0.045, 0.042, 0.16, Vector3(0, -0.29, 0), _c("skin"))  # forearm
-	for k: int in 4:  # colourful thread bangles
-		_torus(shoulder, 0.043, 0.053, Vector3(0, -0.325 - k * 0.016, 0), Vector3.ZERO, BEADS[(k + (0 if side < 0 else 2)) % 4])
-	_sphere(shoulder, 0.05, Vector3(0, -0.4, 0), _c("skin"))  # hand
-	shoulder.rotation.z = 0.12 * side
+	var shoulder: Node3D = _pivot(_torso, Vector3(0.15 * side, 0.26, 0))
+	shoulder.name = "ArmL" if side < 0.0 else "ArmR"
+	_cylinder(shoulder, 0.042, 0.04, 0.2, Vector3(0, -0.1, 0), _c("hoodie"))  # sleeve
+	_torus(shoulder, 0.032, 0.046, Vector3(0, -0.2, 0), Vector3.ZERO, _c("trim"), _pal["glow"])  # glowing cuff
+	_cylinder(shoulder, 0.03, 0.028, 0.08, Vector3(0, -0.24, 0), _c("skin"))  # wrist
+	_sphere(shoulder, 0.038, Vector3(0, -0.29, 0), _c("skin"))  # hand
+	shoulder.rotation.z = 0.1 * side
 	return shoulder
 
 
 func _build_head() -> void:
-	_sphere(_head, 0.2, Vector3(0, 0.2, 0), _c("skin"))
-	var cap: MeshInstance3D = _sphere(_head, 0.225, Vector3(0, 0.235, -0.03), _c("hair"), 0.0, true)
-	cap.rotation.x = -0.45
-	cap.scale = Vector3(1.08, 1.05, 1.05)  # a bit of volume on top
-	for side: float in [-1.0, 1.0]:  # voluminous wavy hair to the shoulders
-		for k: int in 4:
-			var wave: MeshInstance3D = _sphere(_head, 1.0, Vector3((0.2 + 0.03 * (k % 2)) * side, 0.2 - k * 0.09, -0.05 - 0.012 * k), _c("hair"))
-			wave.scale = Vector3(0.08, 0.085, 0.11)
-		_sphere(_head, 0.016, Vector3(0.215 * side, 0.12, 0.04), BEADS[1 if side > 0 else 2], _pal["glow"])  # beads in the waves
-		_sphere(_head, 0.012, Vector3(0.198 * side, 0.15, 0.03), GOLD, 0.3, false, false)  # small earring
-	var back: MeshInstance3D = _sphere(_head, 1.0, Vector3(0, 0.07, -0.14), _c("hair"))
-	back.scale = Vector3(0.22, 0.24, 0.11)
-	for part: Array in [[-0.1, 0.45], [0.1, -0.45], [0.0, 0.0]]:  # soft wavy fringe
-		var fringe: MeshInstance3D = _sphere(_head, 1.0, Vector3(float(part[0]), 0.34, 0.11), _c("hair"))
-		fringe.scale = Vector3(0.1, 0.05, 0.08)
+	_sphere(_head, 0.19, Vector3(0, 0.19, 0), _c("skin"))
+	var cap: MeshInstance3D = _sphere(_head, 0.205, Vector3(0, 0.225, -0.025), _c("hair"), 0.0, true)
+	cap.rotation.x = -0.5
+	cap.scale = Vector3(1.04, 1.0, 1.04)
+	var back: MeshInstance3D = _sphere(_head, 1.0, Vector3(0, 0.12, -0.1), _c("hair"))
+	back.scale = Vector3(0.19, 0.18, 0.12)
+	for part: Array in [[-0.09, 0.5], [0.08, -0.5], [0.0, 0.0]]:  # soft side-swept fringe
+		var fringe: MeshInstance3D = _sphere(_head, 1.0, Vector3(float(part[0]), 0.32, 0.12), _c("hair"))
+		fringe.scale = Vector3(0.09, 0.045, 0.06)
 		fringe.rotation.z = float(part[1])
-	# ONE thick braid down her back with colourful beads (hangs clear of the backpack)
-	var top: Node3D = _pivot(_head, Vector3(0, 0.03, -0.19))
-	top.rotation.x = 0.4
-	var parent: Node3D = top
-	for i: int in 7:
-		var segment: Node3D = _pivot(parent, Vector3(0, -0.085 if i > 0 else 0.0, 0))
-		var lump: MeshInstance3D = _sphere(segment, 0.056 - i * 0.004, Vector3(0, -0.043, 0), _c("hair"))
-		lump.scale = Vector3(1.0, 1.1, 0.85)
-		lump.rotation.z = 0.35 * (1.0 if i % 2 == 0 else -1.0)  # plaited look
-		if i % 2 == 1:
-			_sphere(segment, 0.022, Vector3(0.03, -0.07, 0.01), BEADS[floori(i / 2.0) % 4], _pal["glow"])
-		_braid.append(segment)
-		parent = segment
-	_sphere(parent, 0.028, Vector3(0, -0.12, 0), BEADS[3], _pal["glow"])  # tie at the end
-	# face
+	for side: float in [-1.0, 1.0]:  # two space buns: they make her silhouette
+		var holder: Node3D = _pivot(_head, Vector3(0.13 * side, 0.36, -0.02))
+		holder.name = "BunL" if side < 0.0 else "BunR"
+		var bun: MeshInstance3D = _sphere(holder, 0.085, Vector3(0, 0.03, 0), _c("hair"))
+		bun.scale = Vector3(1.0, 0.95, 1.0)
+		var twist: MeshInstance3D = _torus(holder, 0.05, 0.07, Vector3(0, 0.03, 0), Vector3(0, 0, 25 * side), _c("hair_dark"))
+		twist.scale = Vector3(1.0, 1.4, 1.0)
+		_torus(holder, 0.06, 0.072, Vector3(0, -0.04, 0), Vector3.ZERO, _c("trim"), _pal["glow"] * 0.6)  # scrunchie
+		_buns.append(holder)
+		var strand: MeshInstance3D = _sphere(_head, 1.0, Vector3(0.175 * side, 0.12, 0.06), _c("hair"))  # face-framing strands
+		strand.scale = Vector3(0.035, 0.09, 0.04)
+	_star(_buns[1], Vector3(-0.05, 0.0, 0.07), 0.025, _c("clip"))  # small star clip on the right bun
+	# face: big blue-grey eyes with highlights, rosy cheeks, light freckles, small smile
 	for side: float in [-1.0, 1.0]:
-		var white: MeshInstance3D = _face_part(_sphere(_head, 0.046, Vector3(0.078 * side, 0.18, 0.168), Color(0.98, 0.97, 0.95), 0.0, false, false))
-		white.scale = Vector3(1.0, 1.15, 0.45)
-		var iris: MeshInstance3D = _face_part(_sphere(white, 0.034, Vector3(0, -0.003, 0.03), _c("eye"), 0.0, false, false))
-		_face_part(_sphere(iris, 0.016, Vector3(0, 0, 0.018), Color(0.06, 0.04, 0.05), 0.0, false, false))  # pupil
-		_face_part(_sphere(iris, 0.009, Vector3(0.012, 0.014, 0.026), Color.WHITE, 0.0, false, false))  # sparkle
+		var white: MeshInstance3D = _face_part(_sphere(_head, 0.046, Vector3(0.072 * side, 0.18, 0.157), Color(0.99, 0.99, 0.98), 0.0, false, false))
+		white.scale = Vector3(0.95, 1.2, 0.45)
+		var iris: MeshInstance3D = _face_part(_sphere(white, 0.036, Vector3(0, -0.004, 0.03), _c("eye"), 0.0, false, false))
+		_face_part(_sphere(iris, 0.017, Vector3(0, -0.002, 0.018), Color(0.12, 0.13, 0.18), 0.0, false, false))  # pupil
+		_face_part(_sphere(iris, 0.011, Vector3(0.012, 0.014, 0.027), Color.WHITE, 0.0, false, false))  # big highlight
+		_face_part(_sphere(iris, 0.005, Vector3(-0.01, -0.012, 0.027), Color.WHITE, 0.0, false, false))  # small highlight
 		_eyes.append(white)
-		var lash: MeshInstance3D = _face_part(_box(white, Vector3(0.08, 0.012, 0.012), Vector3(0, 0.04, 0.02), Color(0.06, 0.04, 0.05), 0.0, false))
-		lash.rotation.z = 0.15 * side
-		var brow: MeshInstance3D = _face_part(_box(_head, Vector3(0.06, 0.014, 0.012), Vector3(0.078 * side, 0.262, 0.18), _c("hair"), 0.0, false))
-		brow.rotation.z = -0.12 * side
-		_face_part(_sphere(_head, 0.026, Vector3(0.125 * side, 0.12, 0.155), Color(0.82, 0.45, 0.4), 0.0, false, false)).scale = Vector3(1.0, 0.55, 0.4)
-	_face_part(_sphere(_head, 0.012, Vector3(0, 0.275, 0.19), _c("bindi"), _pal["glow"], false, false))  # small bindi
-	_face_part(_sphere(_head, 0.012, Vector3(0, 0.145, 0.2), _c("skin").darkened(0.12), 0.0, false, false))  # nose
-	for k: int in 3:  # gentle smile
-		var dash: MeshInstance3D = _face_part(_box(_head, Vector3(0.024, 0.009, 0.01), Vector3((k - 1) * 0.02, 0.1 - (0.006 if k == 1 else 0.0), 0.196), Color(0.35, 0.12, 0.12), 0.0, false))
-		dash.rotation.z = (k - 1) * 0.45
+		var lash: MeshInstance3D = _face_part(_box(white, Vector3(0.08, 0.01, 0.012), Vector3(0.006 * side, 0.042, 0.02), Color(0.2, 0.12, 0.1), 0.0, false))
+		lash.rotation.z = 0.2 * side
+		var brow: MeshInstance3D = _face_part(_box(_head, Vector3(0.05, 0.011, 0.012), Vector3(0.072 * side, 0.255, 0.17), _c("hair_dark"), 0.0, false))
+		brow.rotation.z = -0.1 * side
+		_face_part(_sphere(_head, 0.03, Vector3(0.112 * side, 0.115, 0.15), _c("cheek"), 0.0, false, false)).scale = Vector3(1.0, 0.6, 0.35)
+		for k: int in 3:  # light freckles over the nose and cheeks
+			_face_part(_sphere(_head, 0.0055, Vector3((0.04 + k * 0.016) * side, 0.135 + (k % 2) * 0.01, 0.181 - k * 0.006), _c("freckle"), 0.0, false, false))
+	_face_part(_sphere(_head, 0.011, Vector3(0, 0.14, 0.19), _c("skin").darkened(0.1), 0.0, false, false))  # nose
+	_smile = _pivot(_head, Vector3(0, 0.098, 0.183))
+	for k: int in 3:  # small smile
+		var dash: MeshInstance3D = _face_part(_box(_smile, Vector3(0.02, 0.008, 0.01), Vector3((k - 1) * 0.016, -0.004 if k == 1 else 0.0, 0), Color(0.6, 0.25, 0.3), 0.0, false))
+		dash.rotation.z = (k - 1) * 0.5
 	if variant == "champion":  # crown-shaped headset
-		_torus(_head, 0.2, 0.225, Vector3(0, 0.33, -0.01), Vector3.ZERO, _c("shirt"), 1.0)
+		var gold: Color = _c("trim")
+		_torus(_head, 0.19, 0.212, Vector3(0, 0.3, -0.01), Vector3(0, 0, 0), gold, 1.0)
 		for k: int in 5:
 			var a: float = PI * (0.1 + 0.2 * k)
-			var spike: MeshInstance3D = _prism(_head, Vector3(0.05, 0.08, 0.03), Vector3(cos(a) * 0.19, 0.39, sin(a) * 0.19 - 0.02), _c("shirt"), 1.0)
+			var spike: MeshInstance3D = _prism(_head, Vector3(0.045, 0.075, 0.03), Vector3(cos(a) * 0.18, 0.35, sin(a) * 0.18 - 0.02), gold, 1.0)
 			spike.rotation.y = -a + PI / 2.0
-		for side: float in [-1.0, 1.0]:
-			_cylinder(_head, 0.065, 0.065, 0.05, Vector3(0.21 * side, 0.19, 0), _c("shirt"), 0.8).rotation.z = PI / 2.0
+		for side: float in [-1.0, 1.0]:  # ear cups
+			_cylinder(_head, 0.06, 0.06, 0.045, Vector3(0.2 * side, 0.18, 0), gold, 0.8).rotation.z = PI / 2.0
+		var mic: MeshInstance3D = _cylinder(_head, 0.008, 0.008, 0.13, Vector3(-0.17, 0.12, 0.08), gold, 0.6)
+		mic.rotation = Vector3(0.9, 0, 0.3)
 
 
-func _flower(parent: Node3D, at: Vector3) -> void:
-	for k: int in 4:
-		var a: float = k * PI / 2.0
-		_sphere(parent, 0.008, at + Vector3(cos(a) * 0.01, sin(a) * 0.01, 0), Color(0.98, 0.9, 0.95), 0.0, false, false)
-	_sphere(parent, 0.007, at + Vector3(0, 0, 0.004), Color(0.95, 0.75, 0.2), 0.0, false, false)
+## A small flat five-point star (the hair clip, the backpack charm).
+func _star(parent: Node3D, at: Vector3, radius: float, color: Color) -> void:
+	for k: int in 5:
+		var point: MeshInstance3D = _prism(parent, Vector3(radius * 0.7, radius, 0.012), at, color, 0.6)
+		point.rotation.z = k * TAU / 5.0
+		point.position = at + Vector3(sin(-k * TAU / 5.0), cos(k * TAU / 5.0), 0) * radius * 0.5
+		point.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ---- shape helpers (each part gets the paper look: flat colour + ink outline) -------------------
@@ -395,7 +400,7 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, color: Color, glow: float 
 func _prism(parent: Node3D, size: Vector3, at: Vector3, color: Color, glow: float = 0.0) -> MeshInstance3D:
 	var mesh: PrismMesh = PrismMesh.new()
 	mesh.size = size
-	return _add(parent, mesh, at, color, glow, true)
+	return _add(parent, mesh, at, color, glow, false)
 
 
 func _torus(parent: Node3D, inner: float, outer: float, at: Vector3, rotation_deg: Vector3, color: Color, glow: float = 0.0) -> MeshInstance3D:

@@ -86,7 +86,7 @@ func posters() -> Array[Poster]:
 
 func _play_arrival() -> void:
 	_ira.controls_locked = true
-	_title_card.show_card("Chamak Nagar", "City of a Thousand Posters", 2.6)
+	_title_card.show_card("Universe 2 - Chamak Nagar", "City of a Thousand Posters", 2.6)
 	await _wait(3.4)
 	if phase != Phase.ARRIVAL:
 		return

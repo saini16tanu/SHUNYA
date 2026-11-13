@@ -1,6 +1,6 @@
 class_name Neighbourhood
 extends Node3D
-## "Ghar ke Bahar" dressed as a pop-up paper diorama of an Indian neighbourhood at dusk.
+## Patang Nagar (Universe 1) dressed as a pop-up paper diorama of an Indian neighbourhood at dusk.
 ## Built in code from simple shapes (PaperProps), around the level's gameplay blocks, which keep
 ## their colliders: the two floors become rooftops of lit houses over an alley, the blocks become
 ## crates, water tanks, a tank on a stand and a stair-room. Around them: a chai stall, a scooter,

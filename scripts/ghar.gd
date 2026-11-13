@@ -1,5 +1,5 @@
 extends Node3D
-## Level "Ghar ke Bahar - The Edge of Home" (outdoors, Chapter 1).
+## Level "Patang Nagar" (Universe 1, the Indian rooftop city; outdoors, Chapter 1).
 ##
 ## Arrival: title card, then Chhotu explains (the mirror broke, Ira's memories flew out, Vismriti
 ## is eating them) and teaches the Aayam Chakra (C). Teach by doing: the first Yaad sits on a
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 func _play_arrival() -> void:
 	_ira.controls_locked = true
-	_title_card.show_card("Ghar ke Bahar", "The Edge of Home", 2.6)
+	_title_card.show_card("Universe 1 - Patang Nagar", "The Kite Rooftops", 2.6)
 	await _wait(3.6)
 	if phase != Phase.ARRIVAL:
 		return
@@ -196,7 +196,7 @@ func _on_gehra_entered() -> void:
 	Sound.play("teleport", 0.6)
 	Sound.play("chapter_end")
 	Sound.play_music("room_night", 3.0)
-	_title_card.show_card("Chapter 1 complete", "Next: Chamak Nagar", 0.0, true, "Press any key")
+	_title_card.show_card("Chapter 1 complete", "Next: Universe 2 - Chamak Nagar", 0.0, true, "Press any key")
 	SaveGame.reach(NEXT_LEVEL, 2)  # Continue now goes to Chapter 2
 
 

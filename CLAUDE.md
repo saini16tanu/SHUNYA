@@ -24,6 +24,21 @@ Dimensions (Aayam Chakra):
 | 0D | black screen, only sound | later |
 
 - Art style: "paper world" (pop-up book, cream paper, ink outlines).
+
+### The multiverse: every universe is a different world
+
+Each universe has its own culture, colours, music and look. The game is NOT all one culture.
+
+| Universe | Scene | Look |
+|---|---|---|
+| Home: Ira's room | `ghar_room` | WESTERN cozy bedroom at night: fairy lights, posters, bean bag, laptop + controller, plant, bookshelf, the tall mirror |
+| Universe 1 - Patang Nagar | `ghar` | Indian rooftop city at dusk: rooftops, chai stall, water tanks, kites, clothes lines, scooter, temple bell |
+| Universe 2 - Chamak Nagar | `chamak_nagar` | Neon city of giant posters; Champion Ira (black + gold, crown headset) |
+| Next: Dhaaga Basti | - | later |
+
+Ira (`IraLook`): slim, fair skin, light freckles, big blue-grey eyes, rosy cheeks; chestnut hair in
+two space buns with a star clip; lavender cropped hoodie with a purple glow trim; denim skirt;
+striped knee socks; white sneakers; a small moon backpack. Champion Ira = same design in black/gold.
 - Platform: macOS (MacBook Air M2) first, Windows later. Mobile renderer.
 
 ## Rules for Claude

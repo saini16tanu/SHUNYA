@@ -646,6 +646,17 @@ func _test_ink_identity() -> void:
 	var look: IraLook = ira.get_node("Flattener/Visual") as IraLook
 	ira.celebrate()
 	check(look.is_happy(), "picking up a Yaad: happy pose")
+	var parts: PackedStringArray = look.part_names()
+	check("BunL" in parts and "BunR" in parts and "MoonPack" in parts and "Hoodie" in parts and "Skirt" in parts, "new Ira: two space buns, moon backpack, hoodie, skirt")
+	var old_outfit: bool = false
+	for part: String in parts:
+		if part.containsn("braid") or part.containsn("bangle") or part.containsn("jacket") or part.containsn("bindi"):
+			old_outfit = true
+	check(not old_outfit, "the old outfit is gone")
+	look.on_land(1.0)
+	for i: int in 3:
+		await get_tree().process_frame
+	check(look.bun_bounce() > 0.01, "landing makes the buns bounce")
 	DimensionManager.reset()
 	await _free(world)
 
@@ -792,6 +803,8 @@ func _test_room_opening() -> void:
 	check(room.call("is_torn"), "Vismriti tore the floor: a gap to Tez-Keeda across")
 	check(not mirror.is_portal_open(), "the mirror waits until she has tried her powers")
 	check((room.get_node("Hud") as Hud).hint_text() == DialogueData.hint("move"), "first hint: walk")
+	var decor: RoomDecor = room.get_node("RoomDecor") as RoomDecor
+	check(decor != null and decor.get_node("Solid").get_child_count() >= 3, "cozy western room: bean bag, plant, bookshelf are solid")
 	room.queue_free()
 	await _settle()
 
@@ -864,7 +877,7 @@ func _test_outdoor_task() -> void:
 	var hud: Hud = level.get_node("Hud") as Hud
 	var ira: Ira = level.get_node("Ira") as Ira
 	var gehra: Wormhole = level.get_node("GehraKeeda") as Wormhole
-	check((level.get_node("TitleCard") as TitleCard).title_text() == "Ghar ke Bahar", "arrival title card")
+	check((level.get_node("TitleCard") as TitleCard).title_text() == "Universe 1 - Patang Nagar", "arrival title card")
 	check(not level.call("try_toggle_dimension"), "C does nothing before Chhotu teaches it")
 	level.call("skip_intro")
 	await _frames(3)

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/mirror.gd" id="8_mirror"]
 [ext_resource type="Material" path="res://art/ink_outline.tres" id="9_ink"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="10_pause"]
+[ext_resource type="Script" path="res://scripts/room_decor.gd" id="11_decor"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -23,13 +24,6 @@ size = Vector3(0.4, 4, 9)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_front"]
 size = Vector3(11, 4, 0.4)
-
-[sub_resource type="StandardMaterial3D" id="Mat_rug"]
-albedo_color = Color(0.55, 0.62, 0.82, 1)
-roughness = 1.0
-
-[sub_resource type="BoxMesh" id="Mesh_rug"]
-size = Vector3(3.6, 0.01, 2.6)
 
 [sub_resource type="StandardMaterial3D" id="Mat_spine"]
 shading_mode = 0
@@ -160,22 +154,17 @@ position = Vector3(0, 0.005, 3.8)
 mesh = SubResource("Mesh_spine_front")
 surface_material_override/0 = SubResource("Mat_spine")
 
-[node name="Rug" type="MeshInstance3D" parent="Book"]
-position = Vector3(0.8, 0.006, -2.0)
-mesh = SubResource("Mesh_rug")
-surface_material_override/0 = SubResource("Mat_rug")
-
 [node name="BackWall" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.6, -4.1)
 script = ExtResource("2_block")
 size = Vector3(10.4, 3.2, 0.2)
-paper_color = Color(0.8, 0.76, 0.88, 1)
+paper_color = Color(0.96, 0.86, 0.82, 1)
 
 [node name="LeftWall" type="StaticBody3D" parent="."]
 position = Vector3(-5.1, 1.6, -0.1)
 script = ExtResource("2_block")
 size = Vector3(0.2, 3.2, 8.2)
-paper_color = Color(0.74, 0.7, 0.84, 1)
+paper_color = Color(0.9, 0.8, 0.8, 1)
 
 [node name="Boundary" type="StaticBody3D" parent="."]
 collision_layer = 2
@@ -266,12 +255,6 @@ script = ExtResource("2_block")
 size = Vector3(0.42, 0.08, 0.32)
 paper_color = Color(0.95, 0.8, 0.4, 1)
 
-[node name="BookOpen" type="StaticBody3D" parent="Desk"]
-position = Vector3(3.65, 0.81, -3.2)
-rotation = Vector3(0, 0.1, 0)
-script = ExtResource("2_block")
-size = Vector3(0.6, 0.02, 0.4)
-
 [node name="BookStand1" type="StaticBody3D" parent="Desk"]
 position = Vector3(4.45, 1.0, -3.8)
 script = ExtResource("2_block")
@@ -361,6 +344,9 @@ surface_material_override/0 = SubResource("Mat_wood_bar")
 position = Vector3(0, -0.05, 0.135)
 mesh = SubResource("Mesh_bar_h")
 surface_material_override/0 = SubResource("Mat_wood_bar")
+
+[node name="RoomDecor" type="Node3D" parent="."]
+script = ExtResource("11_decor")
 
 [node name="Mirror" type="Node3D" parent="."]
 position = Vector3(1.4, 0, -4)

@@ -95,10 +95,12 @@ func _billboard(parent: Node3D, at: Vector3, text: String, neon: Color, facing: 
 	kit.box(board, Vector3(8.0, 4.5, 0.15), Vector3.ZERO, Color(0.08, 0.06, 0.12), 0.0, false)
 	for side: float in [-1.0, 1.0]:
 		kit.box(board, Vector3(8.2, 0.15, 0.2), Vector3(0, side * 2.3, 0), neon, 2.5, false)
-	var face: MeshInstance3D = kit.cylinder(board, 1.2, 1.2, 0.05, Vector3(-2.4, -0.2, 0.1), Color(0.62, 0.42, 0.3), 0.8, false, 24)
+	var face: MeshInstance3D = kit.cylinder(board, 1.2, 1.2, 0.05, Vector3(-2.4, -0.2, 0.1), Color(0.98, 0.86, 0.78), 0.8, false, 24)
 	face.rotation.x = PI / 2.0
 	var hair: MeshInstance3D = kit.cylinder(board, 1.35, 1.35, 0.04, Vector3(-2.4, 0.1, 0.08), Color(0.08, 0.06, 0.07), 0.2, false, 24)
 	hair.rotation.x = PI / 2.0
+	for side: float in [-1.0, 1.0]:  # her two space buns
+		kit.cylinder(board, 0.55, 0.55, 0.04, Vector3(-2.4 + 1.0 * side, 1.25, 0.08), Color(0.08, 0.06, 0.07), 0.2, false, 16).rotation.x = PI / 2.0
 	for k: int in 3:  # gold crown points
 		var point: MeshInstance3D = kit.prism(board, Vector3(0.5, 0.6, 0.05), Vector3(-3.0 + k * 0.6, 1.5, 0.12), Color(1.0, 0.8, 0.3), 1.8, false)
 		point.rotation.z = 0.0

@@ -1,6 +1,6 @@
 class_name TitleCard
 extends CanvasLayer
-## A big paper card in the middle of the screen: a place name on arrival ("Ghar ke Bahar"), or the
+## A big paper card in the middle of the screen: a place name on arrival ("Universe 1 - Patang Nagar"), or the
 ## chapter end card. With `seconds` > 0 it fades away by itself; with 0 it stays (and `dim` darkens
 ## the game behind it).
 
