@@ -7,9 +7,9 @@ extends Node
 ## the "Music" bus, cross-fading when a new track starts - so it fades smoothly from one scene into
 ## the next (this node lives across scene changes).
 ##
-## Settings (music, effects, voice volume, "read lines aloud" TTS, mute) are saved to
-## user://settings.cfg on every change and loaded at start. A speaker button in the bottom-right
-## corner (or M) mutes and unmutes, everywhere, even in menus.
+## Settings (master, music, effects and voice volume, Ira's and Chhotu's voice pitch, "read lines
+## aloud" TTS, mute) are saved to user://settings.cfg on every change and loaded at start. The
+## speaker button (autoload TopBar) or M mutes and unmutes, everywhere, even in menus.
 
 signal settings_changed
 
@@ -28,11 +28,13 @@ const SILENT_DB: float = -50.0
 const INK: Color = Color(0.294, 0.247, 0.333)
 const PURPLE: Color = Color(0.54, 0.31, 0.85)
 
+var master_volume: float = 1.0  ## 0..1, everything
 var music_volume: float = 0.7  ## 0..1
 var sfx_volume: float = 0.9  ## 0..1
 var voice_volume: float = 0.8  ## 0..1: the gibberish voices and "read lines aloud"
 var read_aloud: bool = false  ## text-to-speech for dialogue (off by default: it sounds robotic)
 var muted: bool = false
+var voice_pitch: Dictionary = {"Ira": 1.0, "Chhotu": 1.0}  ## 0.6..1.6, per character
 var settings_path: String = DEFAULT_SETTINGS_PATH  ## tests point this at a scratch file
 
 var _sfx: Dictionary = {}  ## name -> AudioStream
@@ -46,8 +48,6 @@ var _music_current: int = 0
 var _music_name: String = ""
 var _music_tweens: Array[Tween] = [null, null]
 var _silenced: bool = false  ## after stop_all() (quitting): no new sounds start
-var _speaker: Button
-var _speaker_icon: Control
 
 
 func _ready() -> void:
@@ -64,7 +64,6 @@ func _ready() -> void:
 	_music_players = _make_players("Music", 2)
 	for player: AudioStreamPlayer in _music_players:
 		player.volume_db = SILENT_DB
-	_make_speaker_button()
 	load_settings()
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
 
@@ -154,6 +153,21 @@ func current_music() -> String:
 
 # ---- settings ---------------------------------------------------------------------------------
 
+func set_master_volume(value: float) -> void:
+	master_volume = clampf(value, 0.0, 1.0)
+	_apply()
+
+
+## How high a character's voice is (babble and read-aloud), 0.6..1.6.
+func set_voice_pitch(speaker: String, value: float) -> void:
+	voice_pitch[speaker] = clampf(value, 0.6, 1.6)
+	_apply()
+
+
+func pitch_of(speaker: String) -> float:
+	return float(voice_pitch.get(speaker, 1.0))
+
+
 func set_music_volume(value: float) -> void:
 	music_volume = clampf(value, 0.0, 1.0)
 	_apply()
@@ -193,21 +207,27 @@ func _unhandled_input(event: InputEvent) -> void:
 func load_settings() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	if config.load(settings_path) == OK:
+		master_volume = float(config.get_value("audio", "master", master_volume))
 		music_volume = float(config.get_value("audio", "music", music_volume))
 		sfx_volume = float(config.get_value("audio", "sfx", sfx_volume))
 		voice_volume = float(config.get_value("audio", "voice_volume", voice_volume))
 		read_aloud = bool(config.get_value("audio", "read_aloud", read_aloud))
 		muted = bool(config.get_value("audio", "muted", muted))
+		for speaker: String in voice_pitch.keys():
+			voice_pitch[speaker] = float(config.get_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker]))
 	_apply(false)
 
 
 func save_settings() -> Error:
 	var config: ConfigFile = ConfigFile.new()
+	config.set_value("audio", "master", master_volume)
 	config.set_value("audio", "music", music_volume)
 	config.set_value("audio", "sfx", sfx_volume)
 	config.set_value("audio", "voice_volume", voice_volume)
 	config.set_value("audio", "read_aloud", read_aloud)
 	config.set_value("audio", "muted", muted)
+	for speaker: String in voice_pitch.keys():
+		config.set_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker])
 	return config.save(settings_path)
 
 
@@ -215,12 +235,10 @@ func _apply(save: bool = true) -> void:
 	_set_bus_volume("Music", music_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	_set_bus_volume("Voice", voice_volume)
-	AudioServer.set_bus_mute(0, muted)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	AudioServer.set_bus_mute(0, muted or master_volume <= 0.001)
 	if save:
 		save_settings()
-	if _speaker_icon != null:
-		_speaker_icon.queue_redraw()
-		_speaker.tooltip_text = "Sound off (M)" if muted else "Sound on (M)"
 	settings_changed.emit()
 
 
@@ -230,60 +248,9 @@ func _set_bus_volume(bus: String, value: float) -> void:
 	AudioServer.set_bus_mute(index, value <= 0.001)
 
 
-# ---- speaker button ---------------------------------------------------------------------------
-
-## A small paper button in the bottom-right corner, on top of everything (also in menus).
-func _make_speaker_button() -> void:
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.layer = 20
-	add_child(layer)
-	_speaker = Button.new()
-	_speaker.focus_mode = Control.FOCUS_NONE
-	_speaker.anchor_left = 1.0
-	_speaker.anchor_top = 1.0
-	_speaker.anchor_right = 1.0
-	_speaker.anchor_bottom = 1.0
-	_speaker.offset_left = -60.0
-	_speaker.offset_top = -60.0
-	_speaker.offset_right = -16.0
-	_speaker.offset_bottom = -16.0
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(1, 0.98, 0.94)
-	style.border_color = INK
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(22)
-	var hover: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	hover.border_color = PURPLE
-	hover.bg_color = Color(0.95, 0.91, 1.0)
-	for state: String in ["normal", "focus", "disabled"]:
-		_speaker.add_theme_stylebox_override(state, style)
-	for state: String in ["hover", "pressed", "hover_pressed"]:
-		_speaker.add_theme_stylebox_override(state, hover)
-	_speaker.pressed.connect(toggle_mute)
-	layer.add_child(_speaker)
-	_speaker_icon = Control.new()
-	_speaker_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_speaker_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_speaker_icon.draw.connect(_draw_speaker)
-	_speaker.add_child(_speaker_icon)
-
-
+## The mute button now lives in the TopBar autoload (with Settings and Diary).
 func speaker_button() -> Button:
-	return _speaker
-
-
-func _draw_speaker() -> void:
-	var c: Vector2 = Vector2(22, 22)
-	var body: PackedVector2Array = PackedVector2Array([
-		c + Vector2(-10, -4), c + Vector2(-5, -4), c + Vector2(2, -10), c + Vector2(2, 10),
-		c + Vector2(-5, 4), c + Vector2(-10, 4)])
-	_speaker_icon.draw_colored_polygon(body, INK)
-	if muted:
-		_speaker_icon.draw_line(c + Vector2(6, -5), c + Vector2(14, 5), PURPLE, 3.0)
-		_speaker_icon.draw_line(c + Vector2(14, -5), c + Vector2(6, 5), PURPLE, 3.0)
-	else:
-		_speaker_icon.draw_arc(c + Vector2(2, 0), 7, -0.9, 0.9, 8, PURPLE, 2.5)
-		_speaker_icon.draw_arc(c + Vector2(2, 0), 12, -0.9, 0.9, 10, PURPLE, 2.5)
+	return TopBar.mute_button()
 
 
 # ---- quitting ---------------------------------------------------------------------------------

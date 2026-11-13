@@ -35,8 +35,9 @@ static func babble_of(speaker: String) -> String:
 	return str(DialogueData.voice_settings(speaker).get("babble", speaker.to_lower()))
 
 
+## The data file's babble pitch times the player's pitch setting for that character.
 static func babble_pitch(speaker: String) -> float:
-	return float(DialogueData.voice_settings(speaker).get("babble_pitch", 1.0))
+	return float(DialogueData.voice_settings(speaker).get("babble_pitch", 1.0)) * Sound.pitch_of(speaker)
 
 
 ## A whole line on its own (no dialogue box, e.g. a memory flash): read aloud, or babbled word by
@@ -61,7 +62,7 @@ func speak(speaker: String, text: String) -> bool:
 	if voice_id.is_empty():
 		return false
 	DisplayServer.tts_speak(_spoken_text(text), voice_id, int(Sound.voice_volume * 100.0),
-		float(settings.get("pitch", 1.0)), float(settings.get("rate", 1.0)), 0, true)
+		clampf(float(settings.get("pitch", 1.0)) * Sound.pitch_of(speaker), 0.0, 2.0), float(settings.get("rate", 1.0)), 0, true)
 	return true
 
 

@@ -11,7 +11,9 @@ var ira: Ira
 @onready var _teleport: Label = $Panel/Row/Teleport
 @onready var _dimension: Label = $Panel/Row/Dimension
 @onready var _hint: Control = $Hint
-@onready var _hint_text: Label = $Hint/Text
+@onready var _hint_row: HBoxContainer = $Hint/Row
+
+var _hint_raw: String = ""
 @onready var _fps: Label = $Fps
 @onready var _task: Label = $Task
 @onready var _memory: Control = $Memory
@@ -70,14 +72,76 @@ func memory_text() -> String:
 	return _memory_text.text if _memory.visible else ""
 
 
-## An empty text hides the hint.
+## An empty text hides the hint. Keys written as {X}, {SPACE}, {SHIFT} ... show as little paper
+## keyboard keys.
 func show_hint(text: String) -> void:
-	_hint_text.text = text
+	_hint_raw = text
 	_hint.visible = not text.is_empty()
+	for child: Node in _hint_row.get_children():
+		child.queue_free()
+	for part: Array in hint_parts(text):
+		_hint_row.add_child(_key_cap(str(part[1])) if bool(part[0]) else _hint_label(str(part[1])))
+	_hint.reset_size()
+	_center_hint.call_deferred()
+
+
+## Keeps the hint tag in the middle of the screen however wide its keys make it.
+func _center_hint() -> void:
+	_hint.reset_size()
+	_hint.position.x = (get_viewport().get_visible_rect().size.x - _hint.size.x) * 0.5
 
 
 func hint_text() -> String:
-	return _hint_text.text if _hint.visible else ""
+	return _hint_raw if _hint.visible else ""
+
+
+## Splits "Press {X} to zip" into [[false, "Press"], [true, "X"], [false, "to zip"]].
+static func hint_parts(text: String) -> Array[Array]:
+	var parts: Array[Array] = []
+	var rest: String = text
+	while not rest.is_empty():
+		var open: int = rest.find("{")
+		var close: int = rest.find("}", open) if open >= 0 else -1
+		if open < 0 or close < 0:
+			parts.append([false, rest.strip_edges()])
+			break
+		if open > 0 and not rest.substr(0, open).strip_edges().is_empty():
+			parts.append([false, rest.substr(0, open).strip_edges()])
+		parts.append([true, rest.substr(open + 1, close - open - 1)])
+		rest = rest.substr(close + 1)
+	return parts
+
+
+func _hint_label(text: String) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color(0.54, 0.31, 0.85))
+	label.add_theme_font_size_override("font_size", 20)
+	return label
+
+
+## A small paper keyboard key with an ink border and a thicker bottom edge.
+func _key_cap(key: String) -> PanelContainer:
+	var cap: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1)
+	style.border_color = Color(0.294, 0.247, 0.333)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 4
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 0
+	style.content_margin_bottom = 1
+	cap.add_theme_stylebox_override("panel", style)
+	var label: Label = Label.new()
+	label.text = key
+	label.add_theme_color_override("font_color", Color(0.294, 0.247, 0.333))
+	label.add_theme_font_size_override("font_size", 16)
+	cap.add_child(label)
+	return cap
 
 
 func toggle_fps() -> void:

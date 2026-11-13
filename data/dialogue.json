@@ -80,16 +80,16 @@
 	},
 
 	"hints": {
-		"skip": "ENTER: next   |   hold ENTER: skip",
-		"move": "WASD / Arrows: walk",
-		"teleport": "X (or right mouse): Tez-Keeda across the gap",
-		"jump": "SPACE: jump up on your bed",
+		"skip": "{ENTER} next   |   {BACKSPACE} back   |   hold {ENTER} skip",
+		"move": "{W}{A}{S}{D} or arrows: walk",
+		"teleport": "{X} or right mouse: Tez-Keeda across the gap",
+		"jump": "{SPACE} jump up on your bed",
 		"portal": "Walk into the mirror wormhole",
-		"aayam": "C: Aayam Chakra. Reach the high Yaad!",
+		"aayam": "{C} Aayam Chakra. Reach the high Yaad!",
 		"aayam_2d": "In 2D, far blocks line up. Step, then shelf!",
-		"aayam_back": "C: back to 3D",
+		"aayam_back": "{C} back to 3D",
 		"crowded": "Too crowded to fold flat here",
-		"long_jump": "Run + hold SHIFT + SPACE: long jump",
+		"long_jump": "Run + hold {SHIFT} + {SPACE} long jump",
 		"gehra": "Walk into the Gehra-Keeda"
 	}
 }

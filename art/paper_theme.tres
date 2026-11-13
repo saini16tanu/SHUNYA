@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=6 format=3]
+[gd_resource type="Theme" load_steps=7 format=3]
 
 ; Paper look for menus: cream buttons with an ink border; purple when hovered or focused.
 
@@ -61,6 +61,15 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="Slider_fill"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.62, 0.42, 0.95, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [resource]
 default_font_size = 22
 Button/colors/font_color = Color(0.294, 0.247, 0.333, 1)
@@ -79,5 +88,7 @@ CheckButton/styles/focus = SubResource("Empty")
 CheckButton/styles/hover = SubResource("Empty")
 CheckButton/styles/normal = SubResource("Empty")
 CheckButton/styles/pressed = SubResource("Empty")
+HSlider/styles/grabber_area = SubResource("Slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("Slider_fill")
 HSlider/styles/slider = SubResource("Slider_track")
 Label/colors/font_color = Color(0.294, 0.247, 0.333, 1)

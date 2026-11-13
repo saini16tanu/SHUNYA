@@ -16,6 +16,7 @@ const KEYS: Dictionary = {
 	"camera_left": [KEY_Q],
 	"camera_right": [KEY_E],
 	"advance": [KEY_ENTER, KEY_KP_ENTER],  # next dialogue line; hold to skip a scene
+	"dialogue_back": [KEY_BACKSPACE],  # previous dialogue line
 	"diary": [KEY_TAB],  # Yaadon ki Diary
 	"pause": [KEY_ESCAPE],  # pause menu
 	"mute": [KEY_M],  # mute all sound
@@ -31,7 +32,7 @@ const CONTROLS: Array[Array] = [
 	["move_right", "Walk right"], ["jump", "Jump"], ["long_jump", "Hold while running + SPACE: long jump"],
 	["teleport", "Tez-Keeda teleport"], ["dimension", "Aayam Chakra (3D / 2D)"],
 	["camera_left", "Turn camera left"], ["camera_right", "Turn camera right"],
-	["camera_mouse", "Turn camera"], ["advance", "Next line (hold: skip)"], ["diary", "Yaadon ki Diary"],
+	["camera_mouse", "Turn camera"], ["advance", "Next line (hold: skip)"], ["dialogue_back", "Previous line"], ["diary", "Yaadon ki Diary"],
 	["pause", "Pause"], ["mute", "Mute"], ["toggle_fps", "FPS counter"],
 ]
 

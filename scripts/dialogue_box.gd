@@ -1,7 +1,8 @@
 class_name DialogueBox
 extends CanvasLayer
 ## Paper dialogue box at the bottom of the screen: speaker name + text that types out letter by
-## letter. ENTER (action "advance") first finishes the line, then goes to the next one.
+## letter. ENTER (action "advance") or the NEXT button first finishes the line, then goes to the
+## next one; BACKSPACE or BACK shows the line before again. "line 2/3" shows where you are.
 ## While a line types, each word makes one little gibberish syllable in the speaker's voice
 ## (Chhotu high and bubbly, Ira softer). With Settings > "Read lines aloud", text-to-speech reads
 ## the line instead. Every line shown is written into the Diary (autoload Story).
@@ -26,20 +27,26 @@ var _spoken: bool = false  ## this line is being read aloud by TTS (so no babble
 var _babble: String = ""
 var _babble_pitch: float = 1.0
 var syllables_played: int = 0  ## babble syllables for the current line (tests read it)
+var _furthest: int = -1  ## the furthest line shown so far (only new lines go into the Diary)
 
 @onready var _panel: Control = $Panel
 @onready var _name: Label = $Panel/Margin/Rows/Name
 @onready var _text: Label = $Panel/Margin/Rows/Text
-@onready var _more: Label = $Panel/More
+@onready var _count: Label = $Panel/Buttons/Count
+@onready var _back: Button = $Panel/Buttons/Back
+@onready var _next: Button = $Panel/Buttons/Next
 
 
 func _ready() -> void:
 	_panel.visible = false
+	_back.pressed.connect(back)
+	_next.pressed.connect(advance)
 
 
 func start(new_lines: Array[Dictionary]) -> void:
 	lines = new_lines
 	index = -1
+	_furthest = -1
 	_panel.visible = true
 	_next_line()
 
@@ -67,6 +74,14 @@ func advance() -> void:
 	_next_line()
 
 
+## BACKSPACE / BACK: show the previous line again (fully typed, spoken again).
+func back() -> void:
+	if not is_active() or index == 0:
+		return
+	index -= 1
+	_show_line(false)
+
+
 ## Close at once (a skipped scene). Still emits `finished`, so anyone waiting carries on.
 func stop() -> void:
 	if not is_active():
@@ -85,19 +100,29 @@ func _next_line() -> void:
 	if index >= lines.size():
 		_close()
 		return
+	_show_line(true)
+
+
+## Shows lines[index]: typed letter by letter (`typed`) or all at once (going back).
+func _show_line(typed: bool) -> void:
 	var line: Dictionary = lines[index]
 	_name.text = str(line.get("speaker", ""))
 	_name.add_theme_color_override("font_color", DialogueData.speaker_color(_name.text))
 	_text.text = str(line.get("text", ""))
-	_text.visible_characters = 0
-	_shown = 0.0
+	_text.visible_characters = 0 if typed else -1
+	_shown = 0.0 if typed else float(str(line.get("text", "")).length())
 	_waited = 0.0
 	_babble = Voice.babble_of(_name.text)
 	_babble_pitch = Voice.babble_pitch(_name.text)
 	syllables_played = 0
 	_spoken = Voice.speak(_name.text, _text.text)
-	Story.hear(_name.text, _text.text)
-	line_started.emit(index)
+	if index > _furthest:
+		_furthest = index
+		Story.hear(_name.text, _text.text)
+		line_started.emit(index)
+	_count.text = "line %d/%d" % [index + 1, lines.size()]
+	_back.disabled = index == 0
+	_next.text = "NEXT >" if index < lines.size() - 1 else "DONE >"
 
 
 func _close() -> void:
@@ -124,8 +149,7 @@ func _process(delta: float) -> void:
 		if _waited >= auto_advance_seconds:
 			_next_line()
 			return
-	_more.visible = not is_typing()
-	_more.modulate.a = 0.55 + 0.45 * sin(_time * 5.0)
+	_next.modulate.a = 1.0 if is_typing() else 0.75 + 0.25 * sin(_time * 5.0)
 
 
 ## Babble: when the typing reaches the first letter of a word, that word "says" one syllable.
@@ -142,6 +166,11 @@ func _babble_words(before: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_active() and event.is_action_pressed("advance") and not event.is_echo():
+	if not is_active() or event.is_echo():
+		return
+	if event.is_action_pressed("advance"):
 		advance()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("dialogue_back"):
+		back()
 		get_viewport().set_input_as_handled()

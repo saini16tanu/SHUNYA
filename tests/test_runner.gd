@@ -21,6 +21,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# Every test writes settings to a scratch file, never to the player's real user://settings.cfg.
+	var real_settings: String = Sound.settings_path
+	Sound.settings_path = "user://test_run_settings.cfg"
 	await _test_teleport_stops_before_wall()
 	await _test_teleport_cooldown()
 	await _test_dimension_switch()
@@ -33,6 +36,7 @@ func _run() -> void:
 	await _test_tts_fallback()
 	await _test_settings_save_load()
 	await _test_mute_button()
+	await _test_visible_ui()
 	await _test_diary()
 	await _test_pause_menu()
 	await _test_teleport_on_x_only()
@@ -50,6 +54,8 @@ func _run() -> void:
 	await _test_outdoor_task()
 	print("%d checks, %d failed" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))
+	Sound.settings_path = real_settings
 	Sound.quit_game(_failures)  # stops all sound first, so nothing is reported leaked at exit
 
 
@@ -323,6 +329,58 @@ func _test_settings_save_load() -> void:
 	Sound.load_settings()
 
 
+func _test_visible_ui() -> void:
+	print("- visible UI: top-right buttons, Settings sliders, dialogue BACK/NEXT, key-cap hints")
+	var saved: Array[float] = [Sound.master_volume, Sound.music_volume, Sound.sfx_volume, Sound.voice_volume, Sound.pitch_of("Ira"), Sound.pitch_of("Chhotu")]
+	var real_path: String = Sound.settings_path
+	Sound.settings_path = "user://test_settings.cfg"
+	for button: Button in [TopBar.settings_button(), TopBar.diary_button(), TopBar.mute_button()]:
+		var screen: Vector2 = button.get_viewport_rect().size
+		var spot: Rect2 = button.get_global_rect()
+		check(button.is_visible_in_tree() and spot.end.x > screen.x - 200.0 and spot.position.y < 80.0, "%s button sits top-right" % button.tooltip_text)
+	TopBar.settings_button().pressed.emit()
+	check(SettingsPanel.is_open() and get_tree().paused, "the gear opens Settings (and pauses)")
+	var expect: Dictionary = {"master": 0.5, "music": 0.4, "effects": 0.3, "voices": 0.6, "ira_pitch": 0.8, "chhotu_pitch": 1.4}
+	for key: String in expect:
+		SettingsPanel.slider(key).value = float(expect[key])
+	check(is_equal_approx(Sound.master_volume, 0.5) and is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.5), "Master slider works at once")
+	check(is_equal_approx(Sound.music_volume, 0.4) and is_equal_approx(Sound.sfx_volume, 0.3) and is_equal_approx(Sound.voice_volume, 0.6), "Music, Effects, Voices sliders work")
+	check(is_equal_approx(Sound.pitch_of("Ira"), 0.8) and is_equal_approx(Voice.babble_pitch("Chhotu"), 1.4), "voice pitch sliders change the voices")
+	var config: ConfigFile = ConfigFile.new()
+	config.load(Sound.settings_path)
+	check(is_equal_approx(float(config.get_value("voices", "chhotu_pitch", 0.0)), 1.4), "...and are saved")
+	SettingsPanel.close()
+	check(not get_tree().paused, "closing Settings unpauses")
+	TopBar.diary_button().pressed.emit()
+	check(Diary.is_open(), "the book button opens the Diary")
+	Diary.close()
+	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
+	add_child(box)
+	var lines: Array[Dictionary] = [{"speaker": "Ira", "text": "One."}, {"speaker": "Chhotu", "text": "Two."}, {"speaker": "Ira", "text": "Three."}]
+	box.start(lines)
+	var count: Label = box.get_node("Panel/Buttons/Count") as Label
+	check(count.text == "line 1/3" and (box.get_node("Panel/Buttons/Back") as Button).disabled, "line 1/3, BACK greyed out")
+	(box.get_node("Panel/Buttons/Next") as Button).pressed.emit()
+	(box.get_node("Panel/Buttons/Next") as Button).pressed.emit()
+	check(box.index == 1 and count.text == "line 2/3", "NEXT goes on: line 2/3")
+	var bksp: InputEventAction = InputEventAction.new()
+	bksp.action = "dialogue_back"
+	bksp.pressed = true
+	box._unhandled_input(bksp)
+	check(box.index == 0 and not box.is_typing() and count.text == "line 1/3", "BACKSPACE shows line 1 again, already typed")
+	box.queue_free()
+	check(Hud.hint_parts("Run + hold {SHIFT} + {SPACE} long jump") == [[false, "Run + hold"], [true, "SHIFT"], [false, "+"], [true, "SPACE"], [false, "long jump"]], "hints turn {KEY} into key caps")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))
+	Sound.settings_path = real_path
+	Sound.set_master_volume(saved[0])
+	Sound.set_music_volume(saved[1])
+	Sound.set_sfx_volume(saved[2])
+	Sound.set_voice_volume(saved[3])
+	Sound.set_voice_pitch("Ira", saved[4])
+	Sound.set_voice_pitch("Chhotu", saved[5])
+	await _settle()
+
+
 func _test_mute_button() -> void:
 	print("- the speaker button (and M) mute and unmute")
 	var was: bool = Sound.muted
@@ -544,8 +602,6 @@ func _test_pause_menu() -> void:
 	check(menu.is_open() and get_tree().paused, "ESC opens it and pauses the game")
 	var rows: String = "\n".join(menu.controls_rows())
 	check(rows.contains("C - Aayam") and rows.contains("X / Right mouse - Tez-Keeda") and rows.contains("Shift - Hold") and rows.contains("M - Mute"), "Controls page lists the keys")
-	(menu.get_node("Root/Center/Card/Rows/SettingsPage/Music") as HSlider).value = 0.3
-	check(is_equal_approx(Sound.music_volume, 0.3), "the music slider sets the music volume")
 	menu.close()
 	check(not get_tree().paused, "Resume unpauses")
 	Sound.set_music_volume(saved[0])
