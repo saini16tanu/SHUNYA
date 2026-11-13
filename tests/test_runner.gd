@@ -4,6 +4,9 @@ extends Node3D
 ## Each test builds the little world it needs. The exit code is the number of failed checks.
 
 const IRA_SCENE: PackedScene = preload("res://scenes/ira.tscn")
+const CAMERA_SCENE: PackedScene = preload("res://scenes/camera_rig.tscn")
+const CHHOTU_SCENE: PackedScene = preload("res://scenes/chhotu.tscn")
+const HUD_SCENE: PackedScene = preload("res://scenes/hud.tscn")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -17,6 +20,9 @@ func _run() -> void:
 	await _test_teleport_stops_before_wall()
 	await _test_teleport_cooldown()
 	await _test_dimension_switch()
+	await _test_camera_spring_arm()
+	await _test_chhotu_spread()
+	await _test_fps_toggle()
 	print("%d checks, %d failed" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
 	get_tree().quit(_failures)
@@ -89,6 +95,73 @@ func _test_dimension_switch() -> void:
 	await _free(world)
 
 
+func _test_camera_spring_arm() -> void:
+	print("- camera slides in front of a block behind Ira, then back out")
+	DimensionManager.reset()
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var wall: PaperBlock = _add_block(world, Vector3(6, 4, 0.6), Vector3(0, 2, 3))  # front face z = 2.7
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	var rig: CameraRig = CAMERA_SCENE.instantiate() as CameraRig
+	rig.target = ira
+	world.add_child(rig)
+	await _frames(10)
+	var cam_z: float = rig.camera.global_position.z
+	check(rig.arm_length < 2.7, "the arm gets short (%.2f m)" % rig.arm_length)
+	check(cam_z < 2.7 - 0.1, "the camera stays in front of the block (z = %.2f)" % cam_z)
+	wall.free()
+	await _frames(5)
+	check(rig.arm_length < rig.distance - 0.5, "it does not jump straight back (%.2f m)" % rig.arm_length)
+	await _frames(150)
+	check(rig.arm_length > rig.distance - 0.05, "...but glides back to full distance (%.2f m)" % rig.arm_length)
+	await _free(world)
+
+
+func _test_chhotu_spread() -> void:
+	print("- Chhotu's spheres don't hide each other, from behind or from the side")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	ira.facing = Vector3.FORWARD
+	var chhotu: Chhotu = CHHOTU_SCENE.instantiate() as Chhotu
+	chhotu.ira = ira
+	world.add_child(chhotu)
+	var worst_back: float = INF
+	var worst_side: float = INF
+	for frame: int in 120:  # watch a couple of wiggles
+		await get_tree().process_frame
+		if frame < 40:
+			continue  # let him settle into place first
+		var spheres: Array[Vector4] = chhotu.segment_spheres()
+		for i: int in range(1, spheres.size()):
+			var a: Vector4 = spheres[i - 1]
+			var b: Vector4 = spheres[i]
+			var gap: Vector3 = Vector3(b.x - a.x, b.y - a.y, b.z - a.z)
+			var bigger: float = maxf(a.w, b.w)
+			# Distance on screen, in units of the bigger sphere's radius. Above 1 = both centres show.
+			worst_back = minf(worst_back, Vector2(gap.x, gap.y).length() / bigger)  # looking along -Z
+			worst_side = minf(worst_side, Vector2(gap.z, gap.y).length() / bigger)  # looking along X
+	check(worst_back > 1.0, "from behind every sphere shows (worst %.2f)" % worst_back)
+	check(worst_side > 1.0, "from the side every sphere shows (worst %.2f)" % worst_side)
+	await _free(world)
+
+
+func _test_fps_toggle() -> void:
+	print("- F3 toggles the FPS counter")
+	var hud: Hud = HUD_SCENE.instantiate() as Hud
+	add_child(hud)
+	check(not hud.is_fps_visible(), "hidden at start")
+	var press: InputEventAction = InputEventAction.new()
+	press.action = "toggle_fps"
+	press.pressed = true
+	hud._unhandled_input(press)
+	check(hud.is_fps_visible(), "shown after F3")
+	hud.toggle_fps()
+	check(not hud.is_fps_visible(), "hidden again")
+	hud.queue_free()
+	await _settle()
+
+
 # ---- helpers ----------------------------------------------------------------------------------
 
 func check(condition: bool, what: String) -> void:
@@ -121,6 +194,12 @@ func _add_ira(world: Node3D, at: Vector3) -> Ira:
 	world.add_child(ira)
 	ira.set_physics_process(false)
 	return ira
+
+
+func _frames(count: int) -> void:
+	for i: int in count:
+		await get_tree().physics_frame
+		await get_tree().process_frame
 
 
 ## New bodies join the physics world on the next physics step.

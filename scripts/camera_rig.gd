@@ -6,6 +6,11 @@ extends Node3D
 ## zoom": the camera backs away while its lens narrows, so Ira keeps the same size on screen and the
 ## final jump to orthographic is invisible. In 2D it also hides everything more than SLICE_DEPTH
 ## in front of Ira's plane, so the side view shows a clean slice of the world.
+##
+## In 3D a SpringArm3D sweeps a small ball from Ira back toward the camera. When a wall or block is
+## in the way the camera jumps in front of it at once (so it never looks through paper), then slides
+## back out smoothly once the way is clear. In 2D the arm is ignored: the side view needs the
+## full distance, and the near-plane slice already hides what is in front.
 
 const FOV_3D: float = 60.0
 const FOV_FLAT_END: float = 4.0  ## lens at the end of the swing, right before orthographic
@@ -20,17 +25,27 @@ const SLICE_DEPTH: float = 3.0
 @export var flat_view_height: float = 9.0  ## metres of world the 2D view shows top to bottom
 @export var blend_seconds: float = 0.6
 @export var look_height: float = 1.0  ## aim at her chest, not her feet
+@export var return_half_life: float = 0.25  ## seconds to win back half the room after a wall is gone
 
 var yaw: float = 0.0  ## 3D view direction (Q/E)
 var side_yaw: float = 0.0  ## 2D view direction: `yaw` snapped to the nearest world axis
 var flat_blend: float = 0.0  ## 0 = 3D view, 1 = 2D side view
+var arm_length: float = 0.0  ## how far behind Ira the camera may be right now (3D), smoothed
 var _focus: Vector3 = Vector3.ZERO
+var _first_physics_frame: int = 0
 
 @onready var camera: Camera3D = $Camera
+@onready var spring_arm: SpringArm3D = $SpringArm
 
 
 func _ready() -> void:
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
+	spring_arm.spring_length = distance
+	arm_length = distance
+	_first_physics_frame = Engine.get_physics_frames() + 2  # the arm has measured by then
+	var body: CollisionObject3D = target as CollisionObject3D
+	if body != null:
+		spring_arm.add_excluded_object(body.get_rid())  # Ira herself is never "in the way"
 	if target != null:
 		_focus = _target_point()
 	_apply_pose()
@@ -53,7 +68,19 @@ func _process(delta: float) -> void:
 	flat_blend = move_toward(flat_blend, goal, delta / blend_seconds)
 	if target != null:
 		_focus = _focus.lerp(_target_point(), 1.0 - pow(2.0, -delta / follow_half_life))
+	_update_arm_length(delta)
 	_apply_pose()
+
+
+## Snap in when something blocks the view, ease back out when it is gone.
+func _update_arm_length(delta: float) -> void:
+	var room: float = distance
+	if Engine.get_physics_frames() >= _first_physics_frame:
+		room = minf(spring_arm.get_hit_length(), distance)
+	if room < arm_length:
+		arm_length = room
+	else:
+		arm_length = lerpf(arm_length, room, 1.0 - pow(2.0, -delta / return_half_life))
 
 
 func _target_point() -> Vector3:
@@ -69,9 +96,11 @@ func _apply_pose() -> void:
 	var frame_height: float = lerpf(frame_3d, flat_view_height, t)
 	var dist: float = frame_height / (2.0 * tan(deg_to_rad(fov) * 0.5))
 	var view_basis: Basis = Basis(Vector3.UP, view_yaw) * Basis(Vector3.RIGHT, pitch)
-	global_transform = Transform3D(view_basis, _focus + view_basis.z * dist)  # cameras look along -Z
-	camera.far = dist + 120.0
-	camera.near = lerpf(0.05, maxf(dist - SLICE_DEPTH, 0.05), t * t * t)
+	global_transform = Transform3D(view_basis, _focus)  # the arm casts and the camera sits along +Z
+	var cam_dist: float = lerpf(minf(arm_length, dist), dist, t)  # 2D ignores the arm
+	camera.position = Vector3(0.0, 0.0, cam_dist)  # cameras look along -Z, back at Ira
+	camera.far = cam_dist + 120.0
+	camera.near = lerpf(0.05, maxf(cam_dist - SLICE_DEPTH, 0.05), t * t * t)
 	if flat_blend >= 1.0:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = flat_view_height

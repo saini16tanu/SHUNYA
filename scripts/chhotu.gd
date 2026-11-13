@@ -1,24 +1,34 @@
 class_name Chhotu
 extends Node3D
-## Chhotu, the baby wormhole-worm: a chain of glowing purple spheres floating behind and above Ira.
-## Visual only: he reads Ira (position, facing, teleport cooldown) and never changes her.
+## Chhotu, the baby wormhole-worm: a chain of glowing purple spheres floating beside Ira, over her
+## left shoulder. Visual only: he reads Ira (position, facing, teleport cooldown) and never changes her.
 ## Bright and pulsing when teleport is ready, dim while it recharges.
+##
+## His body leans diagonally: out to the side, a little up and a little back. So the spheres never
+## line up with the camera, whether it looks from behind (3D) or from the side (2D). A wave runs from
+## head to tail so he wiggles like a small worm.
 
 const SEGMENTS: int = 5
-const SPACING: float = 0.15
+const SPACING: float = 0.2
 const INK: Material = preload("res://art/ink_outline.tres")
 const BRIGHT: Color = Color(0.69, 0.5, 1.0)
 const DIM: Color = Color(0.55, 0.5, 0.65)
 
 @export var ira: Ira
 @export var follow_half_life: float = 0.15
-@export var offset_behind: float = 0.6
-@export var offset_side: float = 0.55  ## over her left shoulder, so he doesn't hide behind her head
+@export var offset_behind: float = 0.35
+@export var offset_side: float = 0.7  ## beside her left shoulder, so he doesn't hide behind her head
 @export var offset_up: float = 1.5
+@export var body_side: float = 0.75  ## the body's direction, head to tail: out to the side...
+@export var body_up: float = 0.45  ## ...a little up...
+@export var body_back: float = 0.65  ## ...and a little back
+@export var wiggle_size: float = 0.05
+@export var wiggle_speed: float = 6.0
 
 var glow: float = 1.0
 var _time: float = 0.0
 var _segments: Array[MeshInstance3D] = []
+var _facing: Vector3 = Vector3.FORWARD  ## Ira's facing, smoothed, so he swings round gently
 var _material: StandardMaterial3D
 var _light: OmniLight3D
 
@@ -30,6 +40,8 @@ func _ready() -> void:
 	_material.emission = Color(0.55, 0.3, 1.0)
 	_material.roughness = 0.6
 	_material.next_pass = INK
+	if ira != null:
+		_facing = ira.facing
 	var start: Vector3 = _target() if ira != null else global_position
 	for i: int in SEGMENTS:
 		var radius: float = lerpf(0.13, 0.06, float(i) / float(SEGMENTS - 1))
@@ -42,7 +54,7 @@ func _ready() -> void:
 		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		segment.top_level = true  # moves in world space, not with this node
 		add_child(segment)
-		segment.global_position = start + Vector3.BACK * SPACING * i
+		segment.global_position = start + (_body_offset(i) if ira != null else Vector3.ZERO)
 		_segments.append(segment)
 	_add_eyes(_segments[0])
 	_light = OmniLight3D.new()
@@ -55,17 +67,31 @@ func _process(delta: float) -> void:
 	if ira == null:
 		return
 	_time += delta
+	var turned: Vector3 = _facing.slerp(ira.facing, 1.0 - pow(2.0, -delta / 0.12))
+	_facing = turned.normalized() if turned.length_squared() > 0.0001 else ira.facing
 	var head: MeshInstance3D = _segments[0]
 	head.global_position = head.global_position.lerp(_target(), 1.0 - pow(2.0, -delta / follow_half_life))
 	head.look_at(head.global_position + ira.facing, Vector3.UP)  # eyes look where she looks
-	for i: int in range(1, SEGMENTS):  # each segment trails the one before it, like a rope
+	for i: int in range(1, SEGMENTS):  # each segment chases its spot a bit later than the one before
+		var segment: MeshInstance3D = _segments[i]
+		var lag: float = follow_half_life * 0.4 * i
+		var goal: Vector3 = head.global_position + _body_offset(i)
+		var pos: Vector3 = segment.global_position.lerp(goal, 1.0 - pow(2.0, -delta / lag))
 		var previous: Vector3 = _segments[i - 1].global_position
-		var away: Vector3 = _segments[i].global_position - previous
-		if away.length_squared() < 0.0001:
-			away = -ira.facing
-		var wiggle: Vector3 = Vector3.UP * 0.03 * sin(_time * 7.0 - i * 1.1)
-		_segments[i].global_position = previous + away.normalized() * SPACING + wiggle
+		segment.global_position = previous + (pos - previous).limit_length(SPACING * 1.6)  # stay joined
 	_update_glow(delta)
+
+
+## Where segment `index` sits relative to the head: along the slanted body, plus the worm wave.
+func _body_offset(index: int) -> Vector3:
+	var right: Vector3 = _facing.cross(Vector3.UP)
+	var along: Vector3 = (-right * body_side + Vector3.UP * body_up - _facing * body_back).normalized()
+	var across: Vector3 = along.cross(Vector3.UP).normalized()  # sideways to the body
+	var bend: Vector3 = along.cross(across)  # the body's own "up"
+	var phase: float = _time * wiggle_speed - index * 1.2
+	var amount: float = wiggle_size * float(index) / float(SEGMENTS - 1)  # the tail swings most
+	var wave: Vector3 = across * sin(phase) + bend * 0.6 * cos(phase)
+	return along * SPACING * index + wave * amount
 
 
 func _target() -> Vector3:
@@ -97,3 +123,12 @@ func _add_eyes(head: MeshInstance3D) -> void:
 		eye.material_override = eye_material
 		eye.position = Vector3(0.045 * side, 0.04, -0.11)  # look_at points -Z forward
 		head.add_child(eye)
+
+
+## Read-only view of the body for tests: [centre, radius] per segment, head first.
+func segment_spheres() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for segment: MeshInstance3D in _segments:
+		var p: Vector3 = segment.global_position
+		out.append(Vector4(p.x, p.y, p.z, (segment.mesh as SphereMesh).radius))
+	return out

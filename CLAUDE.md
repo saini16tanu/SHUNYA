@@ -51,6 +51,11 @@ godot --headless --path . res://tests/test_runner.tscn      # tests; exit code =
 
 Dev helpers (window opens briefly): `godot --path . -- --screenshot=/tmp/shot.png` saves a
 screenshot after ~1.5 s and quits; add `--flat` to switch to 2D first.
+`godot --path . -- --fps-report` plays ~6 s and prints average / 1% low FPS (should be 60).
+In game, F3 shows/hides the FPS counter.
+
+Performance budget (MacBook Air M2, no fan): 60 FPS cap + VSync, one directional light with
+2-split shadows (2048 atlas, 20 m distance), no glow / SSAO / SSR.
 
 ## Layout
 
@@ -58,7 +63,7 @@ screenshot after ~1.5 s and quits; add `--flat` to switch to 2D first.
 |---|---|
 | `scenes/levels/ghar.tscn` | level "Ghar" (main scene): paper blocks, stars, light, Ira, camera, Chhotu, HUD |
 | `scenes/ira.tscn`, `scripts/ira.gd` | Ira: movement, jump, teleport (Tez-Keeda), flat look in 2D |
-| `scripts/camera_rig.gd` | third-person follow camera; side view + orthographic in 2D |
+| `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks); side view + orthographic in 2D |
 | `scripts/dimension_manager.gd` | autoload `DimensionManager` (class `DimensionSystem`): the current dimension |
 | `scripts/game_input.gd` | autoload `GameInput`: all key bindings |
 | `scripts/chhotu.gd` | Chhotu (visual only) |

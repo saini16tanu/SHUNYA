@@ -14,8 +14,6 @@ background_color = Color(0.94, 0.9, 0.82, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.95, 0.89, 0.82, 1)
 ambient_light_energy = 0.6
-glow_enabled = true
-glow_intensity = 0.6
 
 [node name="Ghar" type="Node3D"]
 script = ExtResource("1_level")
@@ -29,7 +27,8 @@ light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 1.1
 shadow_enabled = true
 shadow_blur = 2.0
-directional_shadow_max_distance = 40.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 20.0
 
 [node name="FloorA" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.5, 4)
