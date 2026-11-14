@@ -462,6 +462,26 @@ def make_neon():
     write(os.path.join(ROOT, "music", "neon_night.wav"), buf, peak=0.5, loop=True)
 
 
+def make_quest_sfx():
+    """Patang Utsav sounds: temple bell, splash, squash (to 1D), portal, lamp, seam (parallel roof)."""
+    print("quest sfx:")
+    out = os.path.join(ROOT, "sfx")
+    ring = mix(*[(env(tone(f, 2.2), 0.002, d), 0.0, g) for f, d, g in [(660, 1.6, 0.5), (1320 * 1.01, 2.4, 0.25), (1980 * 0.99, 3.2, 0.15), (2640, 4.5, 0.08)]])
+    write(os.path.join(out, "bell.wav"), ring, peak=0.7)
+    drop = env(tone(lambda t: 900 - 2400 * t if t < 0.25 else 300, 0.3), 0.002, 9.0)
+    spray = env(band(noise(0.7), 600, 4000), 0.01, 5.0)
+    write(os.path.join(out, "splash.wav"), mix((drop, 0.0, 0.5), (spray, 0.03, 0.8)), peak=0.7)
+    squish = env(tone(lambda t: 500 - 380 * t, 0.35, "tri"), 0.004, 7.0)
+    zip_line = env(tone(lambda t: 1600 + 1200 * t, 0.2), 0.002, 14.0)
+    write(os.path.join(out, "squash.wav"), mix((squish, 0.0, 0.7), (zip_line, 0.08, 0.3)), peak=0.7)
+    swirl = [math.sin(TAU * (300 + 500 * (i / n(0.6))) * i / SR) * math.sin(math.pi * i / n(0.6)) * (0.6 + 0.4 * math.sin(TAU * 18 * i / SR)) for i in range(n(0.6))]
+    write(os.path.join(out, "portal.wav"), lowpass(swirl, 3000), peak=0.6)
+    glow = mix(*[(env(tone(f, 1.4), 0.03, 2.5), 0.0, 0.3) for f in (midi(72), midi(76), midi(79))])
+    write(os.path.join(out, "lamp.wav"), glow, peak=0.6)
+    stitch = mix(*[(env(tone(lambda t, k=k: 700 + 140 * k + 900 * t, 0.12), 0.002, 25.0), 0.07 * k, 0.4) for k in range(6)])
+    write(os.path.join(out, "seam.wav"), mix((stitch, 0.0, 1.0), (env(tone(110, 0.8), 0.05, 3.0), 0.0, 0.5)), peak=0.7)
+
+
 if __name__ == "__main__":
     make_sfx()
     print("music:")
@@ -469,3 +489,4 @@ if __name__ == "__main__":
     make_outside()
     make_babble()  # last, so it doesn't shift the random numbers the music uses
     make_neon()
+    make_quest_sfx()  # last, so it doesn't shift the random numbers anything above uses

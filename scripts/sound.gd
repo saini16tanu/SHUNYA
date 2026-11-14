@@ -18,6 +18,7 @@ const MUSIC_DIR: String = "res://art/music/"
 const SFX_NAMES: Array[String] = [
 	"step_1", "step_2", "step_3", "jump", "long_jump", "land", "teleport", "fold", "yaad", "crack",
 	"wormhole_hum", "gehra_hum", "blip", "vismriti_crackle", "nope", "click", "chapter_end", "rip",
+	"bell", "splash", "squash", "portal", "lamp", "seam",
 ]
 const BABBLE_VOICES: Array[String] = ["chhotu", "ira"]
 const VOWELS: String = "aeiou"

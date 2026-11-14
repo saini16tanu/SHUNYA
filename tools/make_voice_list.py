@@ -24,6 +24,7 @@ The game plays a recorded file for a line when it exists, **before** any compute
 | Ira | `voice/ira/` |
 | Chhotu | `voice/chhotu/` |
 | Champion Ira | `voice/champion_ira/` |
+| anyone else | their name in lower case, spaces as `_` (e.g. `voice/ramu_kaka/`) |
 
 Example: Chhotu's first line `opening_meet_1` goes in `voice/chhotu/opening_meet_1.wav`.
 Lines without a file still work: they use a Premium/Enhanced computer voice if installed (Ira only),
@@ -67,7 +68,7 @@ def main():
                 rows.append(("%s_%d" % (key, n), "Ira", text))
     rows.append(VOICE_TEST)
     out = [GUIDE]
-    for speaker in ["Ira", "Chhotu", "Champion Ira"]:
+    for speaker in data.get("speakers", {}):
         mine = [r for r in rows if r[1] == speaker]
         if not mine:
             continue
@@ -76,7 +77,7 @@ def main():
         for line_id, _, text in mine:
             out.append("| `%s` | %s |\n" % (line_id, text.replace("|", "\\|")))
         out.append("\n")
-    others = [r for r in rows if r[1] not in ("Ira", "Chhotu", "Champion Ira")]
+    others = [r for r in rows if r[1] not in data.get("speakers", {})]
     if others:
         out.append("### Other speakers\n\n| line_id | speaker | text |\n|---|---|---|\n")
         for line_id, speaker, text in others:

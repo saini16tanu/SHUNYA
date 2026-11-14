@@ -17,6 +17,11 @@ const KEYS: Dictionary = {
 	"long_jump": [KEY_SHIFT],  # hold while running, then SPACE. Left Shift only (see below)
 	"teleport": [KEY_X],  # Tez-Keeda (also the right mouse button, see MOUSE)
 	"dimension": [KEY_C],  # Aayam Chakra: 3D <-> 2D
+	"squash": [KEY_F],  # squash a Vismriti blob into 1D (a plank for 5 s)
+	"portal_a": [KEY_Q],  # Surang-Keeda: portal A on a purple-bordered panel
+	"portal_b": [KEY_E],  # Surang-Keeda: portal B
+	"seam": [KEY_R],  # Maha-Keeda's seam: shift to the parallel roof
+	"interact": [KEY_T],  # use / talk / pick up / put down
 	"camera_left": [KEY_LEFT],  # arrow keys turn and tilt the camera (the mouse does too)
 	"camera_right": [KEY_RIGHT],
 	"camera_up": [KEY_UP],
@@ -37,6 +42,8 @@ const CONTROLS: Array[Array] = [
 	["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
 	["move_right", "Walk right"], ["jump", "Jump"], ["long_jump", "Hold while running + SPACE: long jump"],
 	["teleport", "Tez-Keeda teleport"], ["dimension", "Aayam Chakra (3D / 2D)"],
+	["interact", "Use, talk, pick up / put down"], ["squash", "Squash a blob into 1D"],
+	["portal_a", "Surang-Keeda portal A"], ["portal_b", "Surang-Keeda portal B"], ["seam", "Shift to the parallel roof"],
 	["camera_mouse", "Look around"], ["camera_left", "Turn camera left"], ["camera_right", "Turn camera right"],
 	["camera_up", "Tilt camera up"], ["camera_down", "Tilt camera down"], ["advance", "Next line (hold: skip)"], ["dialogue_back", "Previous line"], ["diary", "Yaadon ki Diary"],
 	["pause", "Pause"], ["mute", "Mute"], ["toggle_fps", "FPS counter"],

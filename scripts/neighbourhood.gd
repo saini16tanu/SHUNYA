@@ -1,24 +1,33 @@
 class_name Neighbourhood
 extends Node3D
-## Patang Nagar (Universe 1) dressed as a pop-up paper diorama of an Indian neighbourhood at dusk.
-## Built in code from simple shapes (PaperProps), around the level's gameplay blocks, which keep
-## their colliders: the two floors become rooftops of lit houses over an alley, the blocks become
-## crates, water tanks, a tank on a stand and a stair-room. Around them: a chai stall, a scooter,
-## clothes lines, potted tulsi, a temple bell, street lamps, neem trees, kites in the sky, a paper
-## sun, distant houses with warm windows, and fireflies. Kites, clothes and the bell sway gently.
-## Purely visual except the chai stall counter and the scooter, which you can hop on.
+## Patang Nagar (Universe 1) dressed as a pop-up paper diorama of an Indian rooftop city at dusk,
+## on the day of Patang Utsav (the kite festival). Built in code from simple shapes (PaperProps)
+## around the level's gameplay blocks: every roof (group "roofs") gets terrace tiles and a house
+## under it down to the street. Around them: a chai stall, a scooter, clothes lines, potted tulsi,
+## a temple bell (T rings it), street lamps, neem trees, kites in the sky, festival bunting, a paper
+## sun, distant houses with warm windows, and fireflies.
+## Decorations of each quest area live under AreaKettle / AreaLamps / AreaKites, so the level can
+## turn them grey (Vismriti) and give the colour back when that quest is done.
+## Solid only: the chai stall counter and the scooter; trees/houses block the camera only.
 
 const HOUSE_COLORS: Array[Color] = [PaperProps.MUSTARD, PaperProps.TERRACOTTA, PaperProps.SLATE, PaperProps.OLIVE]
 const STREET_Y: float = -7.0
 ## Physics layer 3 (value 4): only the camera's spring arm touches it, so the camera slides in
 ## front of trees and house walls instead of ending up inside them. Ira never collides with it.
 const CAMERA_ONLY_LAYER: int = 4
+const CHAI_STALL_AT: Vector3 = Vector3(-4.5, 0, 0)
 
 var kit: PaperProps = PaperProps.new()
+var chai_stall: Node3D
+var bell: Node3D
+var area_kettle: Node3D
+var area_lamps: Node3D
+var area_kites: Node3D
 var _swingers: Array[Array] = []  ## [node, axis ("x"/"z"), size, speed, phase]
 var _kites: Array[Array] = []  ## [node, base position, phase]
 var _time: float = 0.0
 var _camera_blockers: StaticBody3D
+var _bell_ring: float = 0.0
 
 
 func _ready() -> void:
@@ -27,26 +36,38 @@ func _ready() -> void:
 	_camera_blockers.collision_layer = CAMERA_ONLY_LAYER
 	_camera_blockers.collision_mask = 0
 	add_child(_camera_blockers)
-	_dress_blocks(level)
-	for floor_info: Array in [["FloorA", 0], ["FloorB", 2]]:
-		var floor_block: PaperBlock = level.get_node_or_null(str(floor_info[0])) as PaperBlock
-		if floor_block != null:
-			_houses_under(floor_block, int(floor_info[1]))
+	area_kettle = kit.node(self, Vector3.ZERO)
+	area_kettle.name = "AreaKettle"
+	area_lamps = kit.node(self, Vector3.ZERO)
+	area_lamps.name = "AreaLamps"
+	area_kites = kit.node(self, Vector3.ZERO)
+	area_kites.name = "AreaKites"
+	var k: int = 0
+	for node: Node in level.find_children("*", "PaperBlock", true, false):
+		var roof: PaperBlock = node as PaperBlock
+		if roof != null and roof.is_in_group("roofs"):
+			_dress_roof(roof, k)
+			k += 1
 	_street()
-	_chai_stall(Vector3(-4.6, 0, -16.3))
-	_scooter(Vector3(-2.9, 0, 7.4))
-	_clothes_line(Vector3(1.4, 0, 5.4), Vector3(5.7, 0, 5.4))
-	_clothes_line(Vector3(-5.6, 0, -8.6), Vector3(-2.2, 0, -8.6))
-	for pot: Vector3 in [Vector3(-5.5, 0, 9.4), Vector3(5.5, 0, 3.5), Vector3(-5.4, 0, -1.5), Vector3(5.4, 0, -8.1), Vector3(-5.4, 0, -18.4), Vector3(5.4, 0, -18.4), Vector3(1.0, 0, -1.6)]:
-		_potted_plant(pot)
-	_temple_bell(Vector3(-2.4, 0, -17.9))
-	_street_lamp(Vector3(5.6, 0, 9.6), true)
-	_street_lamp(Vector3(-5.6, 0, -18.6), true)
-	_street_lamp(Vector3(5.6, 0, -7.9), false)
-	for tree: Vector3 in [Vector3(-8.5, 0, 6), Vector3(8.6, 0, -3), Vector3(-8.6, 0, -12), Vector3(8.5, 0, -17), Vector3(-9.5, 0, 15.5)]:
+	chai_stall = _chai_stall(CHAI_STALL_AT)
+	_scooter(Vector3(-5.8, 0, 8.2))
+	_clothes_line(Vector3(-3.6, 0, -1.7), Vector3(-0.6, 0, -1.7), self)
+	_clothes_line(Vector3(-30.6, 0, 5.0), Vector3(-30.6, 0, 10.5), area_kettle)
+	for pot: Vector3 in [Vector3(-6.5, 0, 9.5), Vector3(6.5, 0, 9.5), Vector3(-6.4, 0, -1.5), Vector3(-1.5, 0, -1.5)]:
+		_potted_plant(pot, self)
+	for pot: Vector3 in [Vector3(-20.4, 0, -3.4), Vector3(-20.4, 0, 11.4), Vector3(-30.5, 0, -3.5)]:
+		_potted_plant(pot, area_kettle)
+	bell = _temple_bell(Vector3(1.5, 0, -1.4))
+	_street_lamp(Vector3(-6.6, 0, 3.0), true)
+	_street_lamp(Vector3(6.6, 0, 8.8), true)
+	_street_lamp(Vector3(32.6, 0, 9.6), false)
+	for tree: Vector3 in [Vector3(-9.5, 0, 12), Vector3(9.5, 0, 8), Vector3(-17, 0, -6), Vector3(19, 0, 13)]:
 		_neem_tree(tree)
-	for k: int in 6:
-		_kite(k)
+	for n: int in 6:
+		_kite(n)
+	_bunting(Vector3(-20.8, 0, -3.8), Vector3(-20.8, 0, 11.8), area_kettle)
+	_bunting(Vector3(21.3, 0, 9.8), Vector3(32.7, 0, 9.8), area_kites)
+	_bunting(Vector3(8.7, 0, -14.8), Vector3(12.8, 0, -14.8), area_lamps)
 	_skyline()
 	_paper_sun()
 	_fireflies()
@@ -54,9 +75,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_bell_ring = maxf(_bell_ring - delta, 0.0)
 	for item: Array in _swingers:
 		var target: Node3D = item[0]
-		var angle: float = float(item[2]) * sin(_time * float(item[3]) + float(item[4]))
+		var size: float = float(item[2]) * (1.0 + (3.0 * _bell_ring if target == bell else 0.0))
+		var angle: float = size * sin(_time * float(item[3]) * (2.5 if target == bell and _bell_ring > 0.0 else 1.0) + float(item[4]))
 		if item[1] == "x":
 			target.rotation.x = angle
 		else:
@@ -72,112 +95,80 @@ func swing_count() -> int:
 	return _swingers.size() + _kites.size()
 
 
-# ---- the gameplay blocks, dressed as rooftop things ----------------------------------------------
-
-func _dress_blocks(level: Node3D) -> void:
-	var a: PaperBlock = level.get_node_or_null("FloorA") as PaperBlock
-	var b: PaperBlock = level.get_node_or_null("FloorB") as PaperBlock
-	for roof: PaperBlock in [a, b]:
-		if roof == null:
-			continue
-		roof.paper_color = Color(0.93, 0.84, 0.72) if roof == a else Color(0.9, 0.8, 0.7)
-		for k: int in 8:  # painted terrace tile lines
-			var x: float = -roof.size.x * 0.5 + (k + 1) * roof.size.x / 9.0
-			kit.box(roof, Vector3(0.025, 0.01, roof.size.z - 0.4), Vector3(x, 0.505, 0), Color(0.82, 0.7, 0.58), 0.0, false)
-	_water_tank(level.get_node_or_null("StepHigh") as PaperBlock, Color(0.16, 0.15, 0.18))
-	_water_tank(level.get_node_or_null("TowerHigh") as PaperBlock, PaperProps.SLATE)
-	for crate_name: String in ["StepLow", "TowerLow", "AayamTutorial/Seedhi"]:
-		_crates(level.get_node_or_null(crate_name) as PaperBlock)
-	_tank_on_stand(level.get_node_or_null("AayamTutorial/UnchiShelf") as PaperBlock)
-	_stair_room(level.get_node_or_null("Wall") as PaperBlock)
+## T at the temple bell: it rings and swings hard for a moment.
+func ring_bell() -> void:
+	_bell_ring = 1.2
+	Sound.play("bell")
 
 
-## A round black (or blue) plastic tank: the box collider is hidden, a cylinder shows instead.
-func _water_tank(block: PaperBlock, color: Color) -> void:
-	if block == null:
+func is_bell_ringing() -> bool:
+	return _bell_ring > 0.0
+
+
+## Which decoration area a roof belongs to (its parent node in the level: Kettle, Lamps, Kites).
+func _area_for(roof: Node) -> Node3D:
+	match str(roof.get_parent().name):
+		"Kettle":
+			return area_kettle
+		"Lamps":
+			return area_lamps
+		"Kites":
+			return area_kites
+	return self
+
+
+# ---- the roofs, dressed as terraces on houses ------------------------------------------------------
+
+func _dress_roof(roof: PaperBlock, index: int) -> void:
+	var s: Vector3 = roof.size
+	var top: float = roof.position.y + s.y * 0.5
+	if s.x * s.z >= 20.0:
+		for k: int in int(s.x / 1.5):  # painted terrace tile lines
+			var x: float = -s.x * 0.5 + (k + 1) * s.x / (int(s.x / 1.5) + 1)
+			kit.box(roof, Vector3(0.025, 0.01, s.z - 0.4), Vector3(x, s.y * 0.5 + 0.005, 0), Color(0.82, 0.7, 0.58), 0.0, false)
+	var bottom: float = roof.global_position.y - s.y * 0.5
+	var h: float = bottom - STREET_Y
+	if h <= 0.5:
 		return
-	block.show_box = false
-	var h: float = block.size.y
-	var r: float = minf(block.size.x, block.size.z) * 0.5
-	kit.cylinder(block, r, r * 0.96, h - 0.05, Vector3(0, -0.025, 0), color, 0.0, true, 20)
-	for k: int in 3:  # ribs
-		kit.cylinder(block, r + 0.03, r + 0.03, 0.06, Vector3(0, -h * 0.5 + h * (k + 1) / 4.0, 0), color.lightened(0.15), 0.0, false, 20)
-	kit.cylinder(block, r * 0.4, r * 0.42, 0.1, Vector3(0, h * 0.5 - 0.02, 0), color.lightened(0.2), 0.0, true, 16)  # lid
+	var area: Node3D = _area_for(roof)
+	var at: Vector3 = Vector3(roof.global_position.x, STREET_Y + h * 0.5, roof.global_position.z)
+	var house: Node3D = kit.node(area, at)
+	var w: Vector3 = Vector3(s.x - 0.1, h, s.z - 0.1)
+	var color: Color = HOUSE_COLORS[index % HOUSE_COLORS.size()]
+	kit.box(house, w, Vector3.ZERO, color, 0.0, true, true)
+	if bool(roof.get_meta("windows", false)) or top > 1.0:
+		for face: float in [-1.0, 1.0]:
+			for row: int in 2:
+				for col: int in maxi(int(w.x / 2.4), 1):
+					var spot: Vector3 = Vector3(-w.x * 0.5 + 1.2 + col * 2.4, h * 0.5 - 1.4 - row * 2.2, (w.z * 0.5 + 0.03) * face)
+					var lit: bool = (row + col + index) % 3 != 0
+					kit.box(house, Vector3(0.75, 0.95, 0.05), spot, PaperProps.WINDOW_GLOW if lit else Color(0.3, 0.25, 0.35), 1.1 if lit else 0.0, false)
+	if top > 1.0:  # a tall block is a tower itself: windows up its sides too
+		for row: int in int(s.y / 2.0):
+			kit.box(roof, Vector3(0.6, 0.8, 0.05), Vector3(0, s.y * 0.5 - 1.2 - row * 2.0, s.z * 0.5 + 0.03), PaperProps.WINDOW_GLOW, 1.0, false)
+			kit.box(roof, Vector3(0.05, 0.8, 0.6), Vector3(s.x * 0.5 + 0.03, s.y * 0.5 - 1.2 - row * 2.0, 0), PaperProps.WINDOW_GLOW, 1.0, false)
 
 
-## Wooden crates: the box stays, with dark plank lines and corner posts.
-func _crates(block: PaperBlock) -> void:
-	if block == null:
-		return
-	block.paper_color = PaperProps.WOOD
-	var s: Vector3 = block.size
-	for side: float in [-1.0, 1.0]:
-		for k: int in 3:
-			kit.box(block, Vector3(s.x * 0.98, 0.03, 0.02), Vector3(0, -s.y * 0.5 + s.y * (k + 1) / 4.0, (s.z * 0.5 + 0.01) * side), PaperProps.DARK_BROWN, 0.0, false)
-		kit.box(block, Vector3(0.02, s.y * 0.98, s.z * 0.98), Vector3((s.x * 0.5 + 0.01) * side, 0, 0), PaperProps.WOOD.darkened(0.15), 0.0, false)
-
-
-## The tall shelf of the 2D tutorial: a water tank on an iron stand. Flat top for landing.
-func _tank_on_stand(block: PaperBlock) -> void:
-	if block == null:
-		return
-	block.show_box = false
-	var s: Vector3 = block.size
-	var stand_top: float = 0.0
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			kit.box(block, Vector3(0.08, s.y * 0.5, 0.08), Vector3(x * s.x * 0.42, -s.y * 0.25, z * s.z * 0.42), PaperProps.DARK_BROWN)
-	kit.box(block, Vector3(s.x, 0.08, s.z), Vector3(0, stand_top, 0), PaperProps.DARK_BROWN)
-	kit.rod(block, Vector3(-s.x * 0.42, -s.y * 0.5, -s.z * 0.42), Vector3(s.x * 0.42, 0, -s.z * 0.42), 0.025, PaperProps.DARK_BROWN)
-	var r: float = s.x * 0.48
-	kit.cylinder(block, r, r, s.y * 0.5 - 0.06, Vector3(0, s.y * 0.25 + 0.01, 0), PaperProps.TERRACOTTA.darkened(0.1), 0.0, true, 18)
-	kit.cylinder(block, r * 0.4, r * 0.42, 0.08, Vector3(0, s.y * 0.5 - 0.02, 0), PaperProps.CREAM, 0.0, true, 14)
-
-
-## A rooftop stair-room ("mumty"): the wall gets a door, a lit window and a little roof.
-func _stair_room(block: PaperBlock) -> void:
-	if block == null:
-		return
-	block.paper_color = PaperProps.TERRACOTTA
-	var s: Vector3 = block.size
-	for side: float in [-1.0, 1.0]:
-		kit.box(block, Vector3(0.9, 1.9, 0.04), Vector3(1.3, -s.y * 0.5 + 0.95, (s.z * 0.5 + 0.02) * side), PaperProps.DARK_BROWN)
-		kit.box(block, Vector3(0.8, 0.6, 0.04), Vector3(-1.2, 0.35, (s.z * 0.5 + 0.02) * side), PaperProps.WINDOW_GLOW, 1.2)
-	kit.box(block, Vector3(s.x + 0.4, 0.14, s.z + 0.5), Vector3(0, s.y * 0.5 + 0.07, 0), PaperProps.CREAM)
+## Festival bunting: little triangle flags on a string between two posts.
+func _bunting(a: Vector3, b: Vector3, parent: Node3D) -> void:
+	var top: float = 2.6
+	for end: Vector3 in [a, b]:
+		kit.cylinder(parent, 0.04, 0.05, top + 0.1, end + Vector3(0, (top + 0.1) * 0.5, 0), PaperProps.DARK_BROWN)
+	kit.rod(parent, a + Vector3.UP * top, b + Vector3.UP * top, 0.01, PaperProps.CREAM)
+	var count: int = int(a.distance_to(b) / 0.6)
+	var colors: Array[Color] = [PaperProps.RED, PaperProps.MUSTARD, Color(0.3, 0.6, 0.95), Color(0.55, 0.3, 0.8), PaperProps.OLIVE]
+	for k: int in count:
+		var at: Vector3 = a.lerp(b, (k + 0.5) / count) + Vector3.UP * (top - 0.18 - 0.15 * sin(PI * (k + 0.5) / count))
+		var flag: MeshInstance3D = kit.prism(parent, Vector3(0.3, 0.3, 0.02), at, colors[k % colors.size()], 0.0, false)
+		flag.rotation = Vector3(0, atan2(b.x - a.x, b.z - a.z) + PI / 2.0, PI)
 
 
 # ---- houses, street, skyline -------------------------------------------------------------------
 
-## Two houses under a rooftop floor, from the street up, with warm lit windows.
-func _houses_under(floor_block: PaperBlock, colour_index: int) -> void:
-	var s: Vector3 = floor_block.size
-	var top: float = floor_block.position.y - s.y * 0.5
-	var h: float = top - STREET_Y
-	for k: int in 2:
-		var house: Node3D = kit.node(self, Vector3(floor_block.position.x - s.x * 0.25 + k * s.x * 0.5, STREET_Y + h * 0.5, floor_block.position.z))
-		var w: Vector3 = Vector3(s.x * 0.5 - 0.05, h, s.z - 0.1)
-		var color: Color = HOUSE_COLORS[(colour_index + k) % HOUSE_COLORS.size()]
-		kit.box(house, w, Vector3.ZERO, color, 0.0, true, true)
-		_block_camera(BoxShape3D.new(), house.position, w)
-		for face: float in [-1.0, 1.0]:  # windows on both long faces (the alley and the far side)
-			for row: int in 2:
-				for col: int in 3:
-					var at: Vector3 = Vector3(-w.x * 0.33 + col * w.x * 0.33, h * 0.5 - 1.4 - row * 2.2, (w.z * 0.5 + 0.03) * face)
-					var lit: bool = (row + col + k) % 3 != 0
-					kit.box(house, Vector3(0.75, 0.95, 0.05), at, PaperProps.WINDOW_GLOW if lit else Color(0.3, 0.25, 0.35), 1.1 if lit else 0.0, false)
-					kit.box(house, Vector3(0.95, 0.08, 0.15), at + Vector3(0, -0.55, 0.05 * face), PaperProps.CREAM, 0.0, false)  # sill
-		var outer: float = -1.0 if k == 0 else 1.0  # windows on the outer side wall too
-		for row: int in 2:
-			for col: int in 4:
-				var side_at: Vector3 = Vector3((w.x * 0.5 + 0.03) * outer, h * 0.5 - 1.4 - row * 2.2, -w.z * 0.36 + col * w.z * 0.24)
-				var on: bool = (row + col) % 2 == 0
-				kit.box(house, Vector3(0.05, 0.95, 0.75), side_at, PaperProps.WINDOW_GLOW if on else Color(0.3, 0.25, 0.35), 1.1 if on else 0.0, false)
-
-
 func _street() -> void:
-	kit.box(self, Vector3(60, 0.2, 70), Vector3(0, STREET_Y - 0.1, -5), Color(0.32, 0.27, 0.33), 0.0, false, true)
-	kit.box(self, Vector3(1.2, 0.05, 5.0), Vector3(0, STREET_Y + 0.01, -4.75), Color(0.85, 0.82, 0.7), 0.0, false)  # alley stripe
-	var lamp: Node3D = kit.node(self, Vector3(-1.5, STREET_Y, -4.75))  # a street lamp down in the alley
+	kit.box(self, Vector3(110, 0.2, 90), Vector3(0, STREET_Y - 0.1, -12), Color(0.32, 0.27, 0.33), 0.0, false, true)
+	kit.box(self, Vector3(1.2, 0.05, 20.0), Vector3(15, STREET_Y + 0.01, 4), Color(0.85, 0.82, 0.7), 0.0, false)  # alley stripe
+	var lamp: Node3D = kit.node(self, Vector3(15, STREET_Y, 0))  # a street lamp down in the alley
 	kit.cylinder(lamp, 0.06, 0.08, 5.0, Vector3(0, 2.5, 0), PaperProps.DARK_BROWN)
 	kit.sphere(lamp, 0.25, Vector3(0, 5.1, 0), PaperProps.WINDOW_GLOW, 2.5, false)
 
@@ -227,7 +218,7 @@ func _block_camera(shape: Shape3D, at: Vector3, size: Vector3) -> void:
 	_camera_blockers.add_child(holder)
 
 
-func _chai_stall(at: Vector3) -> void:
+func _chai_stall(at: Vector3) -> Node3D:
 	var counter: PaperBlock = PaperBlock.new()  # solid: you can jump on the counter
 	counter.size = Vector3(1.9, 0.9, 0.8)
 	counter.paper_color = PaperProps.TERRACOTTA
@@ -240,13 +231,14 @@ func _chai_stall(at: Vector3) -> void:
 	for k: int in 5:  # striped awning
 		var stripe: MeshInstance3D = kit.box(stall, Vector3(0.42, 0.05, 1.1), Vector3(-0.84 + k * 0.42, 2.15, 0.1), PaperProps.RED if k % 2 == 0 else PaperProps.CREAM)
 		stripe.rotation.x = -0.25
-	kit.cylinder(stall, 0.12, 0.16, 0.25, Vector3(-0.5, 1.1, 0), Color(0.75, 0.75, 0.78))  # kettle
-	kit.cylinder(stall, 0.03, 0.03, 0.18, Vector3(-0.33, 1.15, 0), Color(0.75, 0.75, 0.78)).rotation.z = -0.9
+	var stove: MeshInstance3D = kit.box(stall, Vector3(0.4, 0.1, 0.3), Vector3(-0.5, 1.03, 0), Color(0.25, 0.22, 0.25))  # the stove (its kettle is lost)
+	stove.name = "Stove"
 	for k: int in 3:  # little chai glasses
 		kit.cylinder(stall, 0.045, 0.035, 0.1, Vector3(0.1 + k * 0.16, 1.03, 0.1), Color(0.85, 0.6, 0.35))
 	kit.label(stall, "CHAI", Vector3(0, 2.45, 0.6), 64, PaperProps.MUSTARD)
 	for x: float in [-0.5, 0.5]:  # stools
 		kit.cylinder(stall, 0.18, 0.18, 0.4, Vector3(x, 0.2, 0.75), PaperProps.SLATE)
+	return stall
 
 
 func _scooter(at: Vector3) -> void:
@@ -270,16 +262,16 @@ func _scooter(at: Vector3) -> void:
 	kit.sphere(body, 0.07, Vector3(0, 0.95, 0.7), PaperProps.WINDOW_GLOW, 1.5, false)  # headlight
 
 
-func _clothes_line(a: Vector3, b: Vector3) -> void:
+func _clothes_line(a: Vector3, b: Vector3, parent: Node3D) -> void:
 	var top: float = 2.25
 	for end: Vector3 in [a, b]:
-		kit.cylinder(self, 0.04, 0.05, top + 0.1, end + Vector3(0, (top + 0.1) * 0.5, 0), PaperProps.DARK_BROWN)
-	kit.rod(self, a + Vector3.UP * top, b + Vector3.UP * top, 0.012, Color(0.9, 0.88, 0.8))
+		kit.cylinder(parent, 0.04, 0.05, top + 0.1, end + Vector3(0, (top + 0.1) * 0.5, 0), PaperProps.DARK_BROWN)
+	kit.rod(parent, a + Vector3.UP * top, b + Vector3.UP * top, 0.012, Color(0.9, 0.88, 0.8))
 	var colors: Array[Color] = [PaperProps.RED, PaperProps.MUSTARD, PaperProps.SLATE, PaperProps.TERRACOTTA, PaperProps.OLIVE]
 	var count: int = 5
 	for k: int in count:
 		var hook: Vector3 = a.lerp(b, (k + 0.6) / (count + 0.2)) + Vector3.UP * (top - 0.02)
-		var cloth: Node3D = kit.node(self, hook)
+		var cloth: Node3D = kit.node(parent, hook)
 		var long: bool = k % 3 == 1  # a dupatta / saree strip, or a shirt
 		var size: Vector3 = Vector3(0.35, 0.9, 0.025) if long else Vector3(0.45, 0.5, 0.03)
 		kit.box(cloth, size, Vector3(0, -size.y * 0.5, 0), colors[k % colors.size()])
@@ -288,8 +280,8 @@ func _clothes_line(a: Vector3, b: Vector3) -> void:
 		_swingers.append([cloth, "x", 0.12, 1.3 + k * 0.17, k * 1.3])
 
 
-func _potted_plant(at: Vector3) -> void:
-	var pot: Node3D = kit.node(self, at)
+func _potted_plant(at: Vector3, parent: Node3D) -> void:
+	var pot: Node3D = kit.node(parent, at)
 	kit.cylinder(pot, 0.25, 0.18, 0.36, Vector3(0, 0.18, 0), PaperProps.TERRACOTTA)
 	kit.cylinder(pot, 0.27, 0.27, 0.05, Vector3(0, 0.37, 0), PaperProps.TERRACOTTA.darkened(0.1), 0.0, false)
 	for k: int in 4:  # tulsi leaves
@@ -297,7 +289,7 @@ func _potted_plant(at: Vector3) -> void:
 		kit.sphere(pot, 0.14, Vector3(cos(a) * 0.1, 0.55 + (k % 2) * 0.1, sin(a) * 0.1), PaperProps.LEAF if k % 2 == 0 else PaperProps.LEAF_DARK)
 
 
-func _temple_bell(at: Vector3) -> void:
+func _temple_bell(at: Vector3) -> Node3D:
 	var arch: Node3D = kit.node(self, at)
 	for x: float in [-0.55, 0.55]:
 		kit.box(arch, Vector3(0.12, 2.3, 0.12), Vector3(x, 1.15, 0), PaperProps.TERRACOTTA)
@@ -305,11 +297,19 @@ func _temple_bell(at: Vector3) -> void:
 	for k: int in 9:  # marigold garland
 		var t: float = k / 8.0
 		kit.sphere(arch, 0.055, Vector3(-0.5 + t, 2.2 - sin(t * PI) * 0.18, 0.11), Color(1.0, 0.55, 0.1) if k % 2 == 0 else PaperProps.MUSTARD, 0.0, false)
-	var bell: Node3D = kit.node(arch, Vector3(0, 2.27, 0))
-	kit.rod(bell, Vector3.ZERO, Vector3(0, -0.45, 0), 0.015, PaperProps.DARK_BROWN)
-	kit.cylinder(bell, 0.05, 0.2, 0.3, Vector3(0, -0.6, 0), Color(0.95, 0.72, 0.28), 0.3)
-	kit.sphere(bell, 0.05, Vector3(0, -0.78, 0), Color(0.6, 0.45, 0.2))
+	var swinging: Node3D = kit.node(arch, Vector3(0, 2.27, 0))
+	kit.rod(swinging, Vector3.ZERO, Vector3(0, -0.45, 0), 0.015, PaperProps.DARK_BROWN)
+	kit.cylinder(swinging, 0.05, 0.2, 0.3, Vector3(0, -0.6, 0), Color(0.95, 0.72, 0.28), 0.3)
+	kit.sphere(swinging, 0.05, Vector3(0, -0.78, 0), Color(0.6, 0.45, 0.2))
+	bell = swinging
 	_swingers.append([bell, "z", 0.18, 1.6, 0.0])
+	var ring: Interactable = Interactable.new()
+	ring.prompt = "Ring the temple bell"
+	ring.position = Vector3(0, -1.6, 0)
+	ring.radius = 2.0
+	bell.add_child(ring)
+	ring.used.connect(ring_bell)
+	return swinging
 
 
 func _street_lamp(at: Vector3, with_light: bool) -> void:
@@ -347,9 +347,9 @@ func _neem_tree(at: Vector3) -> void:
 
 
 func _kite(k: int) -> void:
-	var spots: Array[Vector3] = [Vector3(-12, 12, -5), Vector3(10, 14, -15), Vector3(-6, 16, -25), Vector3(15, 11, 5), Vector3(2, 18, -34), Vector3(-15, 13, 10)]
+	var spots: Array[Vector3] = [Vector3(-12, 12, -5), Vector3(14, 14, -18), Vector3(-6, 16, -25), Vector3(22, 11, 14), Vector3(30, 18, -10), Vector3(-15, 13, 16)]
 	var colors: Array[Color] = [PaperProps.RED, PaperProps.MUSTARD, PaperProps.SLATE, PaperProps.TERRACOTTA, Color(0.55, 0.3, 0.8), PaperProps.OLIVE]
-	var kite: Node3D = kit.node(self, spots[k], randf_range(-0.6, 0.6))
+	var kite: Node3D = kit.node(area_kites, spots[k], randf_range(-0.6, 0.6))
 	var body: MeshInstance3D = kit.box(kite, Vector3(1.1, 1.1, 0.04), Vector3.ZERO, colors[k])
 	body.rotation.z = PI / 4.0
 	kit.rod(kite, Vector3(0, -0.78, 0), Vector3(0, 0.78, 0), 0.015, PaperProps.CREAM)
@@ -377,8 +377,8 @@ func _fireflies() -> void:
 	flies.lifetime = 6.0
 	flies.preprocess = 6.0
 	flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	flies.emission_box_extents = Vector3(9, 1.6, 16)
-	flies.position = Vector3(0, 1.8, -4)
+	flies.emission_box_extents = Vector3(10, 1.6, 8)
+	flies.position = Vector3(0, 1.8, 4)
 	flies.direction = Vector3(0, 1, 0)
 	flies.spread = 180.0
 	flies.gravity = Vector3.ZERO

@@ -77,7 +77,7 @@ godot --path . res://scenes/levels/ghar.tscn -- --skip-intro --fps-report   # ~6
 
 Flags: `--screenshot=PATH` (+ `--frames=N`, default 90), `--flat` (2D at frame 20), `--fps-report`,
 `--quit-frames=N`, `--auto-dialogue`, `--skip-opening` / `--skip-tutorial` (room), `--skip-intro`
-(outdoor). In game: F3 FPS counter, ESC pause menu, M mute.
+(outdoor), `--quest=N` (Patang Nagar with N quests done). In game: F3 FPS counter, ESC pause menu, M mute.
 
 Quitting: always `Sound.quit_game()`, never `get_tree().quit()`. A sound still playing at quit is
 reported as "ObjectDB instances leaked at exit"; quit_game() stops everything and waits a few
@@ -104,16 +104,37 @@ emission, not extra lights.
 
 Title (`scenes/title.tscn`, main scene: Continue / New Game) -> Ira's room (`ghar_room`: opening
 scene; teach by doing: walk, Tez-Keeda over the torn floor, jump on the bed; then the mirror
-opens) -> `ghar` ("Ghar ke Bahar": a dusk neighbourhood of rooftops; Aayam Chakra lesson on the
-2D tank-on-stand, long-jump gap, TASK find 8 Yaadein, Gehra-Keeda) -> "Chapter 1 complete" ->
-`tunnel` (ink-thread ride, skippable) -> `chamak_nagar` (Chapter 2: neon city; Poster Walk
-puzzles: bridge, climb, blinking ledges; Vismriti blobs; TASK find Champion Ira's 5 Yaadein; meet
-her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> title.
+opens) -> `ghar` (Universe 1 - Patang Nagar: the PATANG UTSAV quest, below) -> "Chapter 1
+complete" -> `tunnel` (ink-thread ride, skippable) -> `chamak_nagar` (Universe 2: neon city; Poster
+Walk puzzles: bridge, climb, blinking ledges; Vismriti blobs; TASK find Champion Ira's 5 Yaadein;
+meet her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> title.
 
-- Progress (level, chapter, Yaadein found per level, powers like poster_walk) is saved in
+CORE RULE: every puzzle uses at least one SHUNYA tool (Tez-Keeda teleport, 2D/1D dimension change,
+ink objects, Surang-Keeda portals, Maha-Keeda's seam) - never just walking and collecting.
+
+Patang Utsav (`scripts/ghar.gd`): Vismriti greys the kite festival; three neighbour quests, each
+teach -> develop -> twist, each returns a Yaad (YAADEIN x/3) and colour to its area (`PaperGrey`):
+1. Kettle (west, Ramu Kaka): `PaperWall` PAPER (layer 5, value 16: blocks walking, Tez-Keeda zips
+   through) vs STONE (layer 1). Alley paper wall (safe) -> 3 lanes, only lane 1 is all paper.
+   Carry the `ChaiKettle` back to the chai stall (T).
+2. Lamps (north, Meera Aunty): Aayam Chakra unlocked here. LampRoof1 lines up only in 2D; roofs
+   2-4 only after turning the camera 90 degrees (the 2D axis follows the camera, snapped).
+   `InkLadder` (climb with W in 2D only), `InkCrate` (solid in 2D, gone in 3D). 3 `FestivalLamp`s.
+3. Kites (east, Bittu): F squashes a `VismritiBlob` into a 1D plank for 5 s (cross the 14 m gap);
+   Surang-Keeda joins on the kite roof: Q / E portals on `PortalPanel`s (`SurangPortals`). A
+   `PaperCrate` through a portal holds the `PressureSwitch` (lowers kite 1); a blob through a
+   portal falls into the water tank (group `water_tanks`) and drops kite 2 (`TangledKite`).
+Finale: `MahaKeeda` in the sky, a thread bridge to the tall roof; R (`ParallelRoof`) swaps WorldA
+(bridge broken, gate open) / WorldB (bridge whole, gate closed); refused if Ira would be in a wall.
+T (`Interactable`, nearest within its radius, paper prompt on the HUD): bell, swing, 3 neighbours
+(`PaperNeighbour`), crates, kettle, lamps, kites. Chhotu introduces each tool in max 2 lines; there
+is always a safe spot first. `--quest=N` (dev) / `start_at(N)` (tests) start with N quests done.
+
+- Progress (level, chapter, Yaadein/quests done per level, powers like poster_walk) is saved in
   user://save.cfg by autoload `SaveGame`; tests use a scratch file.
 - Poster Walk: in 2D facing a `Poster`, W steps in; only the poster's painted ledges are solid
   (physics layer 4, value 8); C pops out. Physics layer 3 (value 4) is camera-only (trees, houses).
+  Physics layer 5 (value 16) = paper walls (`Ira.PAPER_LAYER`, always in Ira's mask).
 
 - All words live in `data/dialogue.json`: conversations, memories, hints, voices, tools. Every
   line under 12 words, at most 3 lines per conversation (a test checks).
@@ -127,8 +148,8 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 - Diary (TAB, autoload `Story`): no conversation log; only Current task + next-step hint, Tools
   learned (one line each), Important hints (max 8, from HUD hints), Controls.
 - Keys: X / right mouse = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~7.3 m; a
-  normal jump is ~4.2 m, the gap is 5.5 m), C = Aayam Chakra (locked until Chhotu teaches it
-  outside), mouse look (captured during play; ESC or any menu frees it) + arrow keys = camera
+  normal jump is ~4.2 m), C = Aayam Chakra (locked until quest 2), T = interact, F = squash a blob
+  (quest 3), Q / E = portals A / B (quest 3), R = seam shift (finale), mouse look (captured during play; ESC or any menu frees it) + arrow keys = camera
   (sensitivity, invert Y in Settings), WASD = walk, TAB diary, ESC pause, M or the speaker button = mute.
 - Jumps forgive: coyote time and jump buffer 0.12 s. Falling off = back to the last safe spot.
 - Ledge grab: jumping at a block whose top is 0.45..1.35 m above her feet, she hangs on the edge;
@@ -145,10 +166,15 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 |---|---|
 | `scenes/title.tscn`, `scripts/title_screen.gd` | `TitleScreen`, any key starts |
 | `scenes/levels/ghar_room.tscn`, `scripts/ghar_room.gd` | Ira's room at night: opening scene (hold ENTER skips), tutorial steps, portal |
-| `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | "Ghar ke Bahar": 2D tutorial (Seedhi + Unchi Shelf), long-jump gap, 8 Yaadein, Vismriti edges, Gehra-Keeda |
+| `scenes/levels/ghar.tscn`, `scripts/ghar.gd` | Universe 1 - Patang Nagar: the Patang Utsav quest (3 quests + finale), Gehra-Keeda |
+| `scripts/paper_wall.gd`, `ink_ladder.gd`, `ink_crate.gd`, `portal_panel.gd`, `surang_portals.gd`, `paper_crate.gd`, `pressure_switch.gd`, `parallel_roof.gd`, `maha_keeda.gd` | quest mechanics (see Patang Utsav above) |
+| `scripts/interactable.gd`, `festival_lamp.gd`, `tangled_kite.gd`, `paper_neighbour.gd`, `rooftop_swing.gd`, `chai_kettle.gd`, `festival_props.gd`, `paper_grey.gd` | T interactions and festival props; `PaperGrey` greys / restores an area |
+| `scripts/room_decor.gd` | `RoomDecor`: Ira's western bedroom dressing |
+| `tests/reachability.gd` | `Reachability`: can every goal be reached with the tools at that moment |
+| `voice/` | recorded voice lines (`voice/README.md`: how to record, every line_id) |
 | `scenes/ira.tscn`, `scripts/ira.gd` | Ira: walk, jump, long jump, teleport (can be locked), coyote/buffer, landing shadow, safe respawn, flat-paper 2D |
-| `scripts/ira_look.gd` | `IraLook`: the gamer-girl look built from shapes, and her little animations |
-| `scripts/story.gd` | autoload `Story` (`StoryState`): lines heard, tools learned, current task |
+| `scripts/ira_look.gd` | `IraLook`: Ira (space buns, lavender hoodie, moon backpack) from shapes, and her animations |
+| `scripts/story.gd` | autoload `Story` (`StoryState`): current task, next-step hint, important hints, tools learned |
 | `scenes/diary.tscn`, `scripts/diary.gd` | autoload `Diary` (`DiaryBook`): Yaadon ki Diary (TAB) |
 | `scenes/screen_fx.tscn`, `scripts/screen_fx.gd` | autoload `ScreenFX` (`ScreenEffects`): ink-thread stitch, paper fade |
 | `scripts/ink_thread.gd` | `InkThread`: the teleport's sewn thread |
@@ -157,7 +183,7 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 | `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, spoken (or blips), ENTER to continue |
 | `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: conversations, memories, hints, speaker colours, voices |
 | `scripts/sound.gd` | autoload `Sound` (`SoundSystem`): effects, babble syllables, music cross-fade, volumes, speaker button, user://settings.cfg, `quit_game()` |
-| `scripts/voice.gd` | autoload `Voice` (`VoiceSystem`): babble vs read-aloud (TTS) per speaker |
+| `scripts/voice.gd` | autoload `Voice` (`VoiceSystem`): recorded lines, Premium/Enhanced voices only, else chirps |
 | `tools/make_audio.py` | makes every `art/sfx/*.wav` and `art/music/*.wav` (stdlib Python, loops via WAV smpl chunk) |
 | `scripts/mirror.gd` | `Mirror`: whole -> cracked -> portal (a `Wormhole`) |
 | `scripts/wormhole.gd` | `Wormhole`: swirling oval (`art/wormhole.gdshader`), walk-in area, hum |
@@ -174,7 +200,7 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 | `scenes/levels/tunnel.tscn`, `scripts/tunnel_ride.gd` | the Gehra-Keeda ink-thread tunnel ride |
 | `scenes/levels/chamak_nagar.tscn`, `scripts/chamak_nagar.gd` | Chapter 2 level |
 | `scripts/poster.gd`, `scripts/vismriti_blob.gd`, `scripts/neon_city.gd` | `Poster` (Poster Walk), `VismritiBlob`, neon dressing |
-| `scripts/neighbourhood.gd`, `scripts/paper_props.gd` | Chapter 1 dusk dressing; `PaperProps` shape kit (shared materials) |
+| `scripts/neighbourhood.gd`, `scripts/paper_props.gd` | Patang Nagar dressing (roofs, houses, chai stall, bell, bunting; areas greyable); `PaperProps` shape kit |
 | `scripts/save_game.gd` | autoload `SaveGame` (`SaveSystem`): user://save.cfg |
 | `scripts/top_bar.gd`, `scripts/settings_panel.gd` | autoloads `TopBar` (gear/book/speaker buttons) and `SettingsPanel` |
 | `art/reference/` | concept art (put `ira_concept.png` here) |

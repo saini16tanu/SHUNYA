@@ -34,6 +34,10 @@ const SHADOW_MATERIAL: Material = preload("res://art/landing_shadow.tres")
 const POSTER_EXIT_OUT: float = 1.6  ## popping out of a poster puts her this far in front of it
 const SAFE_SECONDS_AFTER_HIT: float = 1.4
 const STEP_EVERY: float = 0.6  ## metres between footsteps
+## Physics layer 5 (value 16): thin PAPER walls. They block walking, but Tez-Keeda zips through
+## them (stone walls on layer 1 stop it). Ira's mask always includes it.
+const PAPER_LAYER: int = 16
+const LADDER_SPEED: float = 3.0  ## climbing an ink ladder in 2D (W up, S down)
 const LEDGE_MIN: float = 0.45  ## a ledge top at least this far above her feet can be grabbed...
 const LEDGE_REACH: float = 1.35  ## ...and at most this far (her hands, just above her head)
 const LEDGE_PROBE: float = 0.45  ## how far ahead she feels for the ledge
@@ -57,6 +61,8 @@ const LEDGE_AUTO_CLIMB: float = 0.15  ## pushing on toward the wall this long cl
 
 ## True during story scenes: she stands still (gravity still works) and ignores the keys.
 var controls_locked: bool = false
+## Carrying something over her head (a kettle, a crate): no ledge grab with full hands.
+var hands_full: bool = false
 
 ## The way she looks and teleports: the last direction she moved in (always horizontal).
 var facing: Vector3 = Vector3.FORWARD
@@ -87,6 +93,7 @@ var _climb_to: Vector3 = Vector3.ZERO
 var _climb_t: float = 0.0
 var _hang_push: float = 0.0
 var _ledge_cooldown: float = 0.0
+var _on_ladder: bool = false
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _flattener: Node3D = $Flattener
@@ -95,6 +102,7 @@ var _ledge_cooldown: float = 0.0
 
 
 func _ready() -> void:
+	collision_mask |= PAPER_LAYER
 	spawn_point = global_position
 	_safe_position = global_position
 	_shape_3d = _shape.shape
@@ -246,8 +254,16 @@ func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool =
 	if _jump_buffer_left > 0.0 and (on_floor_now or _coyote_left > 0.0) and velocity.y <= 0.1:
 		started = _start_jump(long_jump or _buffered_long)
 	_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
-	if not on_floor_now:
-		velocity.y -= gravity * delta
+	var ladder: InkLadder = ladder_here() if started.is_empty() else null
+	if ladder != null and (_on_ladder or absf(input.y) > 0.3):
+		_on_ladder = true
+		velocity.y = clampf(input.y, -1.0, 1.0) * LADDER_SPEED
+		if global_position.y >= ladder.top_y() and velocity.y > 0.0:
+			velocity.y = 0.0
+	else:
+		_on_ladder = false
+		if not on_floor_now:
+			velocity.y -= gravity * delta
 	if wish.length_squared() > 0.01:
 		facing = Vector3(wish.x, 0.0, wish.z).normalized()
 	if _depth_axis != Vector3.ZERO:
@@ -329,6 +345,19 @@ func update_safe_spot(delta: float) -> void:
 	_safe_position = global_position
 
 
+## Is there ground right under `feet`? (A safe spot can vanish: the parallel roof shifted.)
+func _has_ground(feet: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.3, feet + Vector3.DOWN * 1.0, collision_mask, [get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Where she comes back after a fall when the last safe spot is gone (a checkpoint).
+func set_checkpoint(at: Vector3) -> void:
+	spawn_point = at
+
+
 func safe_spot() -> Vector3:
 	return _safe_position
 
@@ -345,7 +374,7 @@ func respawn() -> void:
 		if camera_rig != null:
 			camera_rig.poster_mode = false
 		poster_changed.emit(false)
-	global_position = _safe_position
+	global_position = _safe_position if _has_ground(_safe_position) else spawn_point
 	velocity = Vector3.ZERO
 	_long_jumping = false
 	if _depth_axis != Vector3.ZERO:
@@ -377,6 +406,23 @@ func landing_shadow() -> MeshInstance3D:
 	return _shadow
 
 
+# ---- ink ladders (2D only) ------------------------------------------------------------------------
+
+## The ink ladder she is in front of (only in 2D, where ink drawings are real), or null.
+func ladder_here() -> InkLadder:
+	if _depth_axis == Vector3.ZERO or not is_inside_tree():
+		return null
+	for node: Node in get_tree().get_nodes_in_group("ink_ladders"):
+		var ladder: InkLadder = node as InkLadder
+		if ladder != null and ladder.holds(global_position, _depth_axis):
+			return ladder
+	return null
+
+
+func is_on_ladder() -> bool:
+	return _on_ladder
+
+
 # ---- ledge grab -----------------------------------------------------------------------------
 
 func is_hanging() -> bool:
@@ -390,7 +436,7 @@ func is_climbing() -> bool:
 ## In the air against a block: if its top edge is within reach (LEDGE_MIN..LEDGE_REACH above her
 ## feet) and there is room to stand on it, she grabs the edge and hangs. True when she grabbed.
 func try_ledge_grab() -> bool:
-	if _hanging or _climbing or not is_inside_tree():
+	if _hanging or _climbing or hands_full or not is_inside_tree():
 		return false
 	var ahead: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
 	if ahead.length_squared() < 0.5:
@@ -520,24 +566,32 @@ func try_teleport() -> bool:
 
 ## Walks a copy of her collision shape forward in small steps and returns the last spot where it
 ## touches nothing, so she can never end inside (or pass through) a wall.
+## Thin PAPER walls (PAPER_LAYER) do not stop it: she zips through and lands on the far side, on a
+## spot that touches nothing at all. Stone (everything else) stops it.
 func teleport_target(from: Vector3, direction: Vector3, distance: float) -> Vector3:
 	var flat_direction: Vector3 = Vector3(direction.x, 0.0, direction.z)
 	if flat_direction.length_squared() < 0.0001:
 		return from
 	flat_direction = flat_direction.normalized()
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	query.shape = _shape.shape
-	query.collision_mask = collision_mask
-	query.exclude = [get_rid()]
+	var stone: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	stone.shape = _shape.shape
+	stone.collision_mask = collision_mask & ~PAPER_LAYER
+	stone.exclude = [get_rid()]
+	var anything: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	anything.shape = _shape.shape
+	anything.collision_mask = collision_mask
+	anything.exclude = [get_rid()]
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var last_free: Vector3 = from
 	var steps: int = ceili(distance / TELEPORT_STEP)
 	for i: int in range(1, steps + 1):
 		var feet: Vector3 = from + flat_direction * minf(i * TELEPORT_STEP, distance) + Vector3.UP * FLOOR_LIFT
-		query.transform = Transform3D(_shape.basis, feet + _shape.position)  # Ira never rotates
-		if not space.intersect_shape(query, 1).is_empty():
-			break  # a wall: stop at the last free spot
-		last_free = feet
+		stone.transform = Transform3D(_shape.basis, feet + _shape.position)  # Ira never rotates
+		if not space.intersect_shape(stone, 1).is_empty():
+			break  # stone: stop at the last free spot
+		anything.transform = stone.transform
+		if space.intersect_shape(anything, 1).is_empty():
+			last_free = feet  # inside a paper wall is not a place to stop: keep going through it
 	return last_free
 
 
@@ -582,7 +636,15 @@ func can_go_flat() -> bool:
 	query.collision_mask = collision_mask
 	query.exclude = [get_rid()]
 	query.transform = Transform3D(Basis.IDENTITY, global_position + _flat_shape_position(depth) + Vector3.UP * FLOOR_LIFT)
-	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+		return false
+	var size: Vector3 = (query.shape as BoxShape3D).size
+	var body: AABB = AABB(global_position + _flat_shape_position(depth) + Vector3.UP * FLOOR_LIFT - size * 0.5, size)
+	for node: Node in get_tree().get_nodes_in_group("ink_objects"):
+		var ink: InkCrate = node as InkCrate
+		if ink != null and ink.box().intersects(body):
+			return false  # an ink crate becomes solid in 2D: never fold into it
+	return true
 
 
 ## The world axis the 2D camera would look along (away from the camera), from the 3D camera yaw.

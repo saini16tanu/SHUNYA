@@ -1,18 +1,31 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ghar.gd" id="1_level"]
-[ext_resource type="Script" path="res://scripts/paper_block.gd" id="2_block"]
-[ext_resource type="PackedScene" path="res://scenes/ira.tscn" id="3_ira"]
-[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="4_camera"]
-[ext_resource type="PackedScene" path="res://scenes/chhotu.tscn" id="5_chhotu"]
-[ext_resource type="PackedScene" path="res://scenes/yaad.tscn" id="6_yaad"]
-[ext_resource type="Script" path="res://scripts/vismriti_edge.gd" id="8_vismriti"]
-[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="9_dialogue"]
-[ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="10_card"]
-[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="11_pause"]
-[ext_resource type="Script" path="res://scripts/wormhole.gd" id="12_wormhole"]
-[ext_resource type="Script" path="res://scripts/neighbourhood.gd" id="13_hood"]
-[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://scripts/ghar.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/paper_block.gd" id="block"]
+[ext_resource type="PackedScene" path="res://scenes/ira.tscn" id="ira"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/chhotu.tscn" id="chhotu"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/title_card.tscn" id="card"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause"]
+[ext_resource type="Script" path="res://scripts/wormhole.gd" id="wormhole"]
+[ext_resource type="Script" path="res://scripts/neighbourhood.gd" id="hood"]
+[ext_resource type="Script" path="res://scripts/paper_wall.gd" id="wall"]
+[ext_resource type="Script" path="res://scripts/ink_ladder.gd" id="ladder"]
+[ext_resource type="Script" path="res://scripts/ink_crate.gd" id="inkcrate"]
+[ext_resource type="Script" path="res://scripts/festival_lamp.gd" id="lamp"]
+[ext_resource type="Script" path="res://scripts/portal_panel.gd" id="panel"]
+[ext_resource type="Script" path="res://scripts/pressure_switch.gd" id="switch"]
+[ext_resource type="Script" path="res://scripts/paper_crate.gd" id="crate"]
+[ext_resource type="Script" path="res://scripts/tangled_kite.gd" id="kite"]
+[ext_resource type="Script" path="res://scripts/vismriti_blob.gd" id="blob"]
+[ext_resource type="Script" path="res://scripts/parallel_roof.gd" id="seam"]
+[ext_resource type="Script" path="res://scripts/maha_keeda.gd" id="maha"]
+[ext_resource type="Script" path="res://scripts/surang_portals.gd" id="portals"]
+[ext_resource type="Script" path="res://scripts/chai_kettle.gd" id="kettle"]
+[ext_resource type="Script" path="res://scripts/paper_neighbour.gd" id="neighbour"]
+[ext_resource type="Script" path="res://scripts/rooftop_swing.gd" id="swing"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_dusk"]
 sky_top_color = Color(0.3, 0.24, 0.48, 1)
@@ -33,7 +46,7 @@ ambient_light_color = Color(0.95, 0.8, 0.78, 1)
 ambient_light_energy = 0.6
 
 [node name="Ghar" type="Node3D"]
-script = ExtResource("1_level")
+script = ExtResource("level")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_paper")
@@ -47,134 +60,403 @@ shadow_blur = 2.0
 directional_shadow_mode = 1
 directional_shadow_max_distance = 20.0
 
-[node name="FloorA" type="StaticBody3D" parent="."]
+[node name="Hub" type="Node3D" parent="."]
+
+[node name="ChaiChhat" type="StaticBody3D" parent="Hub" groups=["roofs"]]
 position = Vector3(0, -0.5, 4)
-script = ExtResource("2_block")
-size = Vector3(12, 1, 12)
-paper_color = Color(1, 0.98, 0.94, 1)
+script = ExtResource("block")
+size = Vector3(14, 1, 12)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+metadata/windows = true
 
-[node name="FloorB" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.5, -13.25)
-script = ExtResource("2_block")
-size = Vector3(12, 1, 11.5)
-paper_color = Color(1, 0.98, 0.94, 1)
+[node name="Kettle" type="Node3D" parent="."]
 
-[node name="StepLow" type="StaticBody3D" parent="."]
-position = Vector3(-4, 0.5, 3)
-script = ExtResource("2_block")
-size = Vector3(2, 1, 2)
-paper_color = Color(0.79, 0.83, 0.69, 1)
+[node name="AlleyNear" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-8, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(2, 1, 4)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="StepHigh" type="StaticBody3D" parent="."]
-position = Vector3(-4, 1, 0.5)
-script = ExtResource("2_block")
-size = Vector3(2, 2, 2)
-paper_color = Color(0.71, 0.78, 0.6, 1)
+[node name="AlleyFar" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-14, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(10, 1, 4)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Wall" type="StaticBody3D" parent="."]
-position = Vector3(-1.5, 1.5, -10)
-script = ExtResource("2_block")
-size = Vector3(5, 3, 0.6)
-paper_color = Color(0.91, 0.71, 0.66, 1)
+[node name="PaperTeach" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-9, 2, 4)
+script = ExtResource("wall")
+size = Vector3(0.2, 4, 4)
+stone = false
 
-[node name="TowerLow" type="StaticBody3D" parent="."]
-position = Vector3(3.5, 0.75, -11)
-script = ExtResource("2_block")
-size = Vector3(2, 1.5, 2)
-paper_color = Color(0.85, 0.73, 0.54, 1)
+[node name="AlleySideA" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-13, 2, 1.8)
+script = ExtResource("wall")
+size = Vector3(12, 4, 0.4)
+stone = true
 
-[node name="TowerHigh" type="StaticBody3D" parent="."]
-position = Vector3(3.5, 1.25, -14.5)
-script = ExtResource("2_block")
-size = Vector3(2, 2.5, 2)
-paper_color = Color(0.85, 0.73, 0.54, 1)
+[node name="AlleySideB" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-13, 2, 6.2)
+script = ExtResource("wall")
+size = Vector3(12, 4, 0.4)
+stone = true
 
-[node name="AayamTutorial" type="Node3D" parent="."]
+[node name="Foyer" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-20, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(2, 1, 16)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+metadata/windows = true
 
-[node name="Seedhi" type="StaticBody3D" parent="AayamTutorial"]
-position = Vector3(3, 0.6, 9)
-script = ExtResource("2_block")
-size = Vector3(1.2, 1.2, 1.2)
-paper_color = Color(0.67, 0.78, 0.9, 1)
+[node name="Lane1_1" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-22.25, -0.5, -1.6)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="UnchiShelf" type="StaticBody3D" parent="AayamTutorial"]
-position = Vector3(4.9, 1.2, -1)
-script = ExtResource("2_block")
-size = Vector3(1.4, 2.4, 1.4)
-paper_color = Color(0.6, 0.7, 0.88, 1)
+[node name="Lane1_2" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-25, -0.5, -1.6)
+script = ExtResource("block")
+size = Vector3(3, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Neighbourhood" type="Node3D" parent="."]
-script = ExtResource("13_hood")
+[node name="Lane1_3" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-27.75, -0.5, -1.6)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Yaadein" type="Node3D" parent="."]
+[node name="Lane1Wall1" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-23.5, 2, -2.35)
+script = ExtResource("wall")
+size = Vector3(0.2, 4, 6.3)
+stone = false
 
-[node name="Yaad1" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(4.9, 2.85, -1)
+[node name="Lane1Wall2" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-26.5, 2, -2.35)
+script = ExtResource("wall")
+size = Vector3(0.2, 4, 6.3)
+stone = false
 
-[node name="Yaad2" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(-2, 0.8, 6)
+[node name="Lane2_1" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-22.25, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 5.6)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Yaad3" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(-4, 1.8, 3)
+[node name="Lane2_2" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-25, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(3, 1, 5.6)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Yaad4" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(-4, 2.8, 0.5)
+[node name="Lane2_3" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-27.75, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 5.6)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Yaad5" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(0, 1.2, -4.75)
+[node name="Lane2Wall1" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-23.5, 2, 4)
+script = ExtResource("wall")
+size = Vector3(0.2, 4, 5.6)
+stone = false
 
-[node name="Yaad6" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(-1.5, 0.8, -11.6)
+[node name="Lane2Wall2" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-26.5, 2, 4)
+script = ExtResource("wall")
+size = Vector3(0.4, 4, 5.6)
+stone = true
 
-[node name="Yaad7" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(3.5, 2.3, -11)
+[node name="Lane3_1" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-22.25, -0.5, 9.6)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Yaad8" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(3.5, 3.3, -14.5)
+[node name="Lane3_2" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-25, -0.5, 9.6)
+script = ExtResource("block")
+size = Vector3(3, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="Vismriti" type="Node3D" parent="."]
+[node name="Lane3_3" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-27.75, -0.5, 9.6)
+script = ExtResource("block")
+size = Vector3(2.5, 1, 4.8)
+paper_color = Color(0.93, 0.84, 0.72, 1)
 
-[node name="FloorALeft" type="Node3D" parent="Vismriti"]
-position = Vector3(-6, 0.012, 4)
-rotation = Vector3(0, -1.5708, 0)
-script = ExtResource("8_vismriti")
-length = 12
+[node name="Lane3Wall1" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-23.5, 2, 10.35)
+script = ExtResource("wall")
+size = Vector3(0.4, 4, 6.3)
+stone = true
 
-[node name="FloorARight" type="Node3D" parent="Vismriti"]
-position = Vector3(6, 0.012, 4)
+[node name="Lane3Wall2" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-26.5, 2, 10.35)
+script = ExtResource("wall")
+size = Vector3(0.2, 4, 6.3)
+stone = false
+
+[node name="LaneDivider1" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-25, 2, 1)
+script = ExtResource("wall")
+size = Vector3(8, 4, 0.4)
+stone = true
+
+[node name="LaneDivider2" type="StaticBody3D" parent="Kettle"]
+position = Vector3(-25, 2, 7)
+script = ExtResource("wall")
+size = Vector3(8, 4, 0.4)
+stone = true
+
+[node name="BackStrip" type="StaticBody3D" parent="Kettle" groups=["roofs"]]
+position = Vector3(-30, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(2, 1, 16)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+metadata/windows = true
+
+[node name="ChaiKettle" type="Node3D" parent="Kettle"]
+position = Vector3(-30, 0, -2)
+script = ExtResource("kettle")
+
+[node name="Lamps" type="Node3D" parent="."]
+
+[node name="LampRoof1" type="StaticBody3D" parent="Lamps" groups=["roofs"]]
+position = Vector3(10.75, -0.5, -13)
+script = ExtResource("block")
+size = Vector3(4.5, 1, 4)
+paper_color = Color(0.95, 0.75, 0.45, 1)
+
+[node name="LampRoof2" type="StaticBody3D" parent="Lamps" groups=["roofs"]]
+position = Vector3(1.5, 0.1, -17.4)
+script = ExtResource("block")
+size = Vector3(3, 2.2, 4.2)
+paper_color = Color(0.86, 0.55, 0.42, 1)
+
+[node name="LampRoof3" type="StaticBody3D" parent="Lamps" groups=["roofs"]]
+position = Vector3(6.5, 1.7, -21.65)
+script = ExtResource("block")
+size = Vector3(3, 5.4, 3.7)
+paper_color = Color(0.6, 0.66, 0.78, 1)
+
+[node name="LampRoof4" type="StaticBody3D" parent="Lamps" groups=["roofs"]]
+position = Vector3(2.5, 3.5, -25.65)
+script = ExtResource("block")
+size = Vector3(3, 9, 3.7)
+paper_color = Color(0.72, 0.6, 0.82, 1)
+
+[node name="InkLadder" type="Node3D" parent="Lamps"]
+position = Vector3(2, 1.2, -19)
 rotation = Vector3(0, 1.5708, 0)
-script = ExtResource("8_vismriti")
-length = 12
+script = ExtResource("ladder")
 
-[node name="FloorAFront" type="Node3D" parent="Vismriti"]
-position = Vector3(0, 0.012, 10)
-rotation = Vector3(0, 0, 0)
-script = ExtResource("8_vismriti")
-length = 13
-inside = 0.9
+[node name="InkCrate" type="StaticBody3D" parent="Lamps"]
+position = Vector3(6.5, 5.3, -22.9)
+script = ExtResource("inkcrate")
+size = Vector3(1.4, 1.8, 1.4)
 
-[node name="FloorBLeft" type="Node3D" parent="Vismriti"]
-position = Vector3(-6, 0.012, -13.25)
+[node name="Lamp1" type="Node3D" parent="Lamps"]
+position = Vector3(11.5, 0, -12.5)
+script = ExtResource("lamp")
+
+[node name="Lamp2" type="Node3D" parent="Lamps"]
+position = Vector3(6.5, 4.4, -20.6)
+script = ExtResource("lamp")
+
+[node name="Lamp3" type="Node3D" parent="Lamps"]
+position = Vector3(2.5, 8, -25.5)
+script = ExtResource("lamp")
+
+[node name="Kites" type="Node3D" parent="."]
+
+[node name="KiteRoof" type="StaticBody3D" parent="Kites" groups=["roofs"]]
+position = Vector3(24.5, -0.5, 4)
+script = ExtResource("block")
+size = Vector3(7, 1, 12)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+metadata/windows = true
+
+[node name="KiteRoofEast" type="StaticBody3D" parent="Kites" groups=["roofs"]]
+position = Vector3(30.5, -0.5, 6.2)
+script = ExtResource("block")
+size = Vector3(5, 1, 7.6)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+
+[node name="PenFloor" type="StaticBody3D" parent="Kites" groups=["roofs"]]
+position = Vector3(30.5, -0.5, 0.2)
+script = ExtResource("block")
+size = Vector3(5, 1, 4.4)
+paper_color = Color(0.93, 0.84, 0.72, 1)
+
+[node name="BridgeBlob" type="Area3D" parent="Kites"]
+position = Vector3(14, 0, 4)
+script = ExtResource("blob")
+patrol = PackedVector3Array(-3.5, 0, 0, 3.5, 0, 0)
+speed = 1.2
+
+[node name="PenWest" type="StaticBody3D" parent="Kites"]
+position = Vector3(28.5, 1.9, 0)
+script = ExtResource("wall")
+size = Vector3(1, 3.8, 4.4)
+stone = true
+
+[node name="PenNorth" type="StaticBody3D" parent="Kites"]
+position = Vector3(30.85, 1.9, 2.4)
+script = ExtResource("wall")
+size = Vector3(4.7, 3.8, 0.4)
+stone = true
+
+[node name="PenBack" type="StaticBody3D" parent="Kites"]
+position = Vector3(33.4, 3, 0.2)
+script = ExtResource("wall")
+size = Vector3(0.6, 6, 4.8)
+stone = true
+
+[node name="PenStep" type="StaticBody3D" parent="Kites"]
+position = Vector3(29.7, 0.7, -1.2)
+script = ExtResource("block")
+size = Vector3(1.2, 1.4, 1.2)
+paper_color = Color(0.66, 0.47, 0.3, 1)
+
+[node name="Switch" type="Area3D" parent="Kites"]
+position = Vector3(31.6, 0, 0.2)
+script = ExtResource("switch")
+
+[node name="Kite1" type="Node3D" parent="Kites"]
+position = Vector3(31, 0, 4.2)
+script = ExtResource("kite")
+
+[node name="Crate1" type="RigidBody3D" parent="Kites"]
+position = Vector3(23.5, 0.4, 2)
+script = ExtResource("crate")
+
+[node name="Crate2" type="RigidBody3D" parent="Kites"]
+position = Vector3(24.6, 0.4, 3.1)
+script = ExtResource("crate")
+
+[node name="PanelPracticeA" type="StaticBody3D" parent="Kites"]
+position = Vector3(22.5, 1.2, 9.3)
+script = ExtResource("panel")
+size = Vector3(2, 2.4, 0.3)
+
+[node name="PanelPracticeB" type="StaticBody3D" parent="Kites"]
+position = Vector3(26.5, 1.2, 9.3)
+script = ExtResource("panel")
+size = Vector3(2, 2.4, 0.3)
+
+[node name="PanelCrate" type="StaticBody3D" parent="Kites"]
+position = Vector3(25.5, 1.2, -1.2)
+script = ExtResource("panel")
+size = Vector3(2, 2.4, 0.3)
+
+[node name="PanelPen" type="StaticBody3D" parent="Kites"]
+position = Vector3(32.95, 4.5, 0.2)
 rotation = Vector3(0, -1.5708, 0)
-script = ExtResource("8_vismriti")
-length = 11.5
+script = ExtResource("panel")
+size = Vector3(2, 2, 0.3)
 
-[node name="FloorBRight" type="Node3D" parent="Vismriti"]
-position = Vector3(6, 0.012, -13.25)
+[node name="PanelBlob" type="StaticBody3D" parent="Kites"]
+position = Vector3(23.15, 1.2, 6)
 rotation = Vector3(0, 1.5708, 0)
-script = ExtResource("8_vismriti")
-length = 11.5
+script = ExtResource("panel")
+size = Vector3(2, 2.4, 0.3)
 
-[node name="FloorBBack" type="Node3D" parent="Vismriti"]
-position = Vector3(0, 0.012, -19)
-rotation = Vector3(0, 3.14159, 0)
-script = ExtResource("8_vismriti")
-length = 13
-inside = 0.9
+[node name="PanelTank" type="StaticBody3D" parent="Kites"]
+position = Vector3(32.95, 4.5, 8)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("panel")
+size = Vector3(2, 2, 0.3)
 
-[node name="GehraKeeda" type="Node3D" parent="."]
-position = Vector3(0, 1.45, -17.5)
-script = ExtResource("12_wormhole")
+[node name="Tank" type="StaticBody3D" parent="Kites" groups=["water_tanks"]]
+position = Vector3(32, 0.8, 8)
+script = ExtResource("block")
+size = Vector3(2, 1.6, 2.6)
+paper_color = Color(0.4, 0.5, 0.64, 1)
+
+[node name="TankBack" type="StaticBody3D" parent="Kites"]
+position = Vector3(33.4, 3, 8)
+script = ExtResource("wall")
+size = Vector3(0.6, 6, 3.4)
+stone = true
+
+[node name="Blob2" type="Area3D" parent="Kites"]
+position = Vector3(29.5, 0, 6)
+script = ExtResource("blob")
+patrol = PackedVector3Array(0, 0, 0, -5.4, 0, 0)
+speed = 1.1
+
+[node name="Kite2" type="Node3D" parent="Kites/Blob2"]
+position = Vector3(0, 0, 0)
+script = ExtResource("kite")
+pole = false
+color_index = 2
+
+[node name="Finale" type="Node3D" parent="."]
+
+[node name="ThreadBridge" type="StaticBody3D" parent="Finale"]
+position = Vector3(26.7, -0.15, -7.5)
+script = ExtResource("block")
+size = Vector3(1.4, 0.3, 11)
+paper_color = Color(0.8, 0.66, 1, 1)
+
+[node name="StartPad" type="StaticBody3D" parent="Finale" groups=["roofs"]]
+position = Vector3(28.5, -0.5, -15.5)
+script = ExtResource("block")
+size = Vector3(6, 1, 5)
+paper_color = Color(0.86, 0.8, 0.92, 1)
+
+[node name="Seam" type="Node3D" parent="Finale"]
+script = ExtResource("seam")
+
+[node name="WorldA" type="Node3D" parent="Finale/Seam"]
+
+[node name="WorldB" type="Node3D" parent="Finale/Seam"]
+
+[node name="Bridge" type="StaticBody3D" parent="Finale/Seam/WorldB"]
+position = Vector3(28.5, -0.25, -23.5)
+script = ExtResource("block")
+size = Vector3(1.4, 0.5, 11)
+paper_color = Color(0.66, 0.47, 0.3, 1)
+
+[node name="Gate" type="StaticBody3D" parent="Finale/Seam/WorldB"]
+position = Vector3(28.5, 2.5, -33)
+script = ExtResource("wall")
+size = Vector3(6, 5, 0.8)
+stone = true
+
+[node name="MiddlePad" type="StaticBody3D" parent="Finale" groups=["roofs"]]
+position = Vector3(28.5, -0.5, -31)
+script = ExtResource("block")
+size = Vector3(6, 1, 4)
+paper_color = Color(0.86, 0.8, 0.92, 1)
+
+[node name="GatePillarA" type="StaticBody3D" parent="Finale"]
+position = Vector3(24.75, 2.5, -33)
+script = ExtResource("wall")
+size = Vector3(1.5, 5, 0.8)
+stone = true
+
+[node name="GatePillarB" type="StaticBody3D" parent="Finale"]
+position = Vector3(32.25, 2.5, -33)
+script = ExtResource("wall")
+size = Vector3(1.5, 5, 0.8)
+stone = true
+
+[node name="EndPad" type="StaticBody3D" parent="Finale" groups=["roofs"]]
+position = Vector3(28.5, -0.5, -36.5)
+script = ExtResource("block")
+size = Vector3(6, 1, 7)
+paper_color = Color(0.86, 0.8, 0.92, 1)
+
+[node name="MahaKeeda" type="Node3D" parent="Finale"]
+position = Vector3(62, 24, -80)
+script = ExtResource("maha")
+
+[node name="GehraKeeda" type="Node3D" parent="Finale"]
+position = Vector3(28.5, 1.45, -38)
+script = ExtResource("wormhole")
 size = Vector2(1.7, 2.7)
 deep_color = Color(0.03, 0, 0.1, 1)
 bright_color = Color(0.45, 0.18, 0.85, 1)
@@ -182,20 +464,59 @@ spin_speed = 1.6
 hum = "gehra_hum"
 double_sided_area = true
 
-[node name="Ira" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("3_ira")]
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Ramu" type="Node3D" parent="Props"]
+position = Vector3(-4.5, 0, -1.3)
+script = ExtResource("neighbour")
+display_name = "Ramu Kaka"
+shirt = Color(0.92, 0.7, 0.28, 1)
+talk_forgot = "ramu_forgot"
+talk_remember = "ramu_remember"
+
+[node name="Meera" type="Node3D" parent="Props"]
+position = Vector3(5.8, 0, -0.6)
+rotation = Vector3(0, -0.6, 0)
+script = ExtResource("neighbour")
+display_name = "Meera Aunty"
+shirt = Color(0.85, 0.3, 0.45, 1)
+talk_forgot = "meera_forgot"
+talk_remember = "meera_remember"
+
+[node name="Bittu" type="Node3D" parent="Props"]
+position = Vector3(6.1, 0, 5.5)
+rotation = Vector3(0, -1.2, 0)
+script = ExtResource("neighbour")
+display_name = "Bittu"
+shirt = Color(0.3, 0.6, 0.95, 1)
+talk_forgot = "bittu_forgot"
+talk_remember = "bittu_remember"
+
+[node name="Swing" type="Node3D" parent="Props"]
+position = Vector3(-3.4, 0, 5.2)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("swing")
+
+[node name="Neighbourhood" type="Node3D" parent="."]
+script = ExtResource("hood")
+
+[node name="SurangPortals" type="Node3D" parent="."]
+script = ExtResource("portals")
+
+[node name="Ira" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("ira")]
 position = Vector3(0, 0, 8)
 camera_rig = NodePath("../CameraRig")
 
-[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_camera")]
+[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("camera")]
 target = NodePath("../Ira")
 
-[node name="Chhotu" parent="." node_paths=PackedStringArray("ira") instance=ExtResource("5_chhotu")]
+[node name="Chhotu" parent="." node_paths=PackedStringArray("ira") instance=ExtResource("chhotu")]
 ira = NodePath("../Ira")
 
-[node name="Hud" parent="." instance=ExtResource("7_hud")]
+[node name="Hud" parent="." instance=ExtResource("hud")]
 
-[node name="DialogueBox" parent="." instance=ExtResource("9_dialogue")]
+[node name="DialogueBox" parent="." instance=ExtResource("dialogue")]
 
-[node name="TitleCard" parent="." instance=ExtResource("10_card")]
+[node name="TitleCard" parent="." instance=ExtResource("card")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("11_pause")]
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]

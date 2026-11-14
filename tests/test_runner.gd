@@ -49,7 +49,14 @@ func _run() -> void:
 		_test_pause_menu,
 		_test_teleport_on_x_only,
 		_test_jump_forgiveness,
-		_test_level_gap,
+		_test_paper_vs_stone,
+		_test_never_inside_wall,
+		_test_flat_axis_follows_camera,
+		_test_ink_objects,
+		_test_squash_plank,
+		_test_portals,
+		_test_seam,
+		_test_interactions,
 		_test_world_dressing,
 		_test_fall_respawn,
 		_test_ink_identity,
@@ -332,7 +339,7 @@ func _test_dialogue_data() -> void:
 				longest = text
 	check(all_good, "every line has text and a known speaker")
 	check(all_short, "every line is under 12 words %s" % longest)
-	check(DialogueData.memory_count() == 8, "8 memories, one per Yaad")
+	check(DialogueData.memory_count() == 3, "3 Patang Nagar memories, one per quest")
 	var memories_short: bool = true
 	for i: int in DialogueData.memory_count():
 		memories_short = memories_short and DialogueData.word_count(str(DialogueData.memory(i)["text"])) < 12
@@ -655,63 +662,335 @@ func _test_jump_forgiveness() -> void:
 	await _free(world)
 
 
-func _test_level_gap() -> void:
-	print("- the real long-jump gap: long jump makes it, a normal jump does not")
-	for long: bool in [true, false]:
-		DimensionManager.reset()
-		SaveGame.new_game()  # every level test starts from a fresh save
-		var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
-		add_child(level)
+func _test_paper_vs_stone() -> void:
+	print("- Tez-Keeda zips through thin PAPER walls but stops at thick STONE walls")
+	for stone: bool in [false, true]:
+		var world: Node3D = _new_world()
+		_add_block(world, Vector3(10, 1, 20), Vector3(0, -0.5, 0))
+		var wall: PaperWall = PaperWall.new()
+		wall.size = Vector3(4, 4, 0.2 if not stone else 0.4)
+		wall.stone = stone
+		wall.position = Vector3(0, 2, -1)
+		world.add_child(wall)
+		var ira: Ira = _add_ira(world, Vector3(0, 0, 0))
+		ira.facing = Vector3.FORWARD
 		await _settle()
-		level.call("skip_intro")
-		var ira: Ira = level.get_node("Ira") as Ira
-		ira.set_physics_process(false)
-		ira.global_position = Vector3(0, 0, 1.0)
-		ira.velocity = Vector3.ZERO
-		await _settle()
-		var jumped: bool = false
-		var saw_shadow: bool = false
-		for i: int in 300:
-			var at_edge: bool = not jumped and ira.global_position.z <= -1.6
-			ira.move_with_input(Vector2(0, 1), at_edge, 1.0 / 60.0, long)
-			jumped = jumped or at_edge
-			if jumped:
-				ira.call("_update_shadow")
-				saw_shadow = saw_shadow or ira.landing_shadow().visible
-			await get_tree().physics_frame
-			if jumped and (ira.is_on_floor() or ira.global_position.y < -2.0) and i > 5:
-				break
-		var landed: bool = ira.is_on_floor() and ira.global_position.z < -7.5 and ira.global_position.y > -0.2
-		if long:
-			check(landed, "long jump lands on the far floor (z = %.2f, y = %.2f)" % [ira.global_position.z, ira.global_position.y])
-			check(saw_shadow, "the landing shadow shows while in the air")
+		var start: Vector3 = ira.global_position
+		ira.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
+		await _frames(10)
+		check(ira.global_position.z > -0.85, "%s wall blocks walking" % ("stone" if stone else "paper"))
+		ira.teleport_cooldown_left = 0.0
+		ira.try_teleport()
+		if stone:
+			check(ira.global_position.z > -0.8, "stone: Tez-Keeda stops in front of it (z = %.2f)" % ira.global_position.z)
 		else:
-			check(not landed and ira.global_position.y < -1.0, "a normal jump falls short (y = %.2f)" % ira.global_position.y)
-		level.queue_free()
-		await _settle()
+			check(ira.global_position.z < -1.3, "paper: Tez-Keeda zips through to the far side (z = %.2f)" % ira.global_position.z)
+		check(not _overlaps_anything(ira), "...never inside the wall")
+		await _free(world)
+	# the real lanes: only the all-paper lane gets through
+	var level: Node3D = await _patang(0)
+	var ira2: Ira = level.get_node("Ira") as Ira
+	var through: Array[bool] = []
+	for lane: float in [-1.6, 4.0, 9.6]:
+		ira2.global_position = Vector3(-21.6, 0.05, lane)
+		ira2.facing = Vector3.LEFT
+		for k: int in 3:  # walk up to the next wall, then Tez-Keeda
+			_nudge_to_wall(ira2)
+			ira2.teleport_cooldown_left = 0.0
+			ira2.try_teleport()
+			await get_tree().physics_frame
+		through.append(ira2.global_position.x < -29.0)
+		check(not _overlaps_anything(ira2), "lane at z %.1f: never inside a wall" % lane)
+	check(through == [true, false, false], "only lane 1 (paper, paper) reaches the kettle %s" % [through])
+	await _free_level(level)
+
+
+## Moves Ira straight along her facing until something is right in front of her (a wall).
+func _nudge_to_wall(ira: Ira) -> void:
+	for k: int in 60:
+		var next: Vector3 = ira.global_position + ira.facing * 0.05
+		var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		var shape_node: CollisionShape3D = ira.get_node("Shape") as CollisionShape3D
+		query.shape = shape_node.shape
+		query.collision_mask = ira.collision_mask
+		query.exclude = [ira.get_rid()]
+		query.transform = Transform3D(Basis.IDENTITY, next + shape_node.position + Vector3.UP * 0.06)
+		if not ira.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(next + Vector3.UP * 0.3, next + Vector3.DOWN * 0.5, 1)
+		if ira.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			return  # the roof ends
+		ira.global_position = next
+
+
+## Patang Nagar with `done` quests finished, intro skipped, Ira's own physics off.
+func _patang(done: int) -> Node3D:
 	DimensionManager.reset()
+	SaveGame.new_game()
+	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+	level.set("change_scene", func(_path: String) -> void: pass)
+	add_child(level)
+	await _settle()
+	if done > 0:
+		level.call("start_at", done)
+	else:
+		level.call("skip_intro")
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+	(level.get_node("Ira") as Ira).set_physics_process(false)
+	await _settle()
+	return level
+
+
+func _free_level(level: Node3D) -> void:
+	DimensionManager.reset()
+	level.queue_free()
+	await _settle()
+	SaveGame.new_game()
+
+func _test_never_inside_wall() -> void:
+	print("- Ira never ends inside a wall: Tez-Keeda from many spots, every direction, paper and stone")
+	var level: Node3D = await _patang(0)
+	var ira: Ira = level.get_node("Ira") as Ira
+	var stuck: int = 0
+	var tried: int = 0
+	var spots: Array[Vector3] = []
+	for k: int in 12:
+		spots.append(Vector3(-6.0 + (k % 6) * 2.4, 0.05, 1.0 + floori(k / 6.0) * 6.0))  # chai roof
+	for k: int in 12:
+		spots.append(Vector3(-21.5 - (k % 4) * 2.2, 0.05, -3.0 + floori(k / 4.0) * 5.6))  # the lanes
+	for k: int in spots.size():
+		ira.global_position = spots[k]
+		if _overlaps_anything(ira):
+			continue  # a test spot inside a prop: not a real start
+		for turn: int in 4:
+			tried += 1
+			ira.global_position = spots[k]
+			ira.facing = Vector3(cos(turn * PI / 2.0 + 0.3), 0, sin(turn * PI / 2.0 + 0.3))
+			ira.teleport_cooldown_left = 0.0
+			ira.try_teleport()
+			if _overlaps_anything(ira):
+				stuck += 1
+	check(tried > 40 and stuck == 0, "Tez-Keeda never ends inside a wall (%d of %d did)" % [stuck, tried])
+	await _free_level(level)
+
+
+func _test_flat_axis_follows_camera() -> void:
+	print("- the 2D axis follows the camera direction, snapped to 90 degrees")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	var rig: CameraRig = CAMERA_SCENE.instantiate() as CameraRig
+	rig.target = ira
+	world.add_child(rig)
+	ira.camera_rig = rig
+	await _settle()
+	DimensionManager.reset()
+	for case: Array in [[0.0, Vector3(0, 0, -1)], [PI / 2.0 + 0.2, Vector3(-1, 0, 0)], [-PI / 2.0 - 0.3, Vector3(1, 0, 0)], [PI - 0.1, Vector3(0, 0, 1)]]:
+		rig.yaw = float(case[0])
+		check(ira.flat_depth_axis().is_equal_approx(case[1]), "camera yaw %.1f: 2D looks along %s" % [case[0], case[1]])
+	rig.yaw = PI / 2.0 + 0.2
+	DimensionManager.toggle_flat()
+	await _settle()
+	var right: Vector3 = ira.wish_direction(Vector2(1, 0))
+	check(absf(right.x) < 0.01 and absf(absf(right.z) - 1.0) < 0.01, "camera turned 90 degrees: in 2D, left/right walks along Z (%s)" % right)
+	DimensionManager.toggle_flat()
+	await _free(world)
+	DimensionManager.reset()
+
+
+func _test_ink_objects() -> void:
+	print("- ink objects are solid only in 2D: ink crate and ink ladder")
+	DimensionManager.reset()
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var crate: InkCrate = InkCrate.new()
+	crate.size = Vector3(1.4, 1.6, 1.4)
+	crate.position = Vector3(0, 0.8, -3)
+	world.add_child(crate)
+	var ira: Ira = _add_ira(world, Vector3(0, 2.0, -3))
+	await _settle()
+	check(not crate.is_solid(), "3D: the ink crate is not there")
+	for i: int in 40:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.global_position.y < 0.2, "3D: she drops right through it (y = %.2f)" % ira.global_position.y)
+	ira.global_position = Vector3(0, 0, 0)
+	DimensionManager.toggle_flat()
+	await _settle()
+	check(crate.is_solid(), "2D: the ink crate is real")
+	ira.global_position = Vector3(0, 2.0, 0)  # above it in the side view (depth collapses)
+	for i: int in 60:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.is_on_floor() and ira.global_position.y > 1.5, "2D: she stands on top of it (y = %.2f)" % ira.global_position.y)
+	DimensionManager.toggle_flat()
+	await _settle()
+	ira.global_position = Vector3(0, 0.05, 0)
+	check(not ira.can_go_flat(), "standing in line with an ink crate: she can't fold flat into it")
+	ira.global_position = Vector3(5, 0.05, 0)
+	check(ira.can_go_flat(), "...away from it she can")
+	var ladder: InkLadder = InkLadder.new()
+	ladder.height = 3.0
+	ladder.position = Vector3(5, 0, -2)
+	world.add_child(ladder)
+	await _settle()
+	check(ira.ladder_here() == null, "3D: the ink ladder is only a drawing")
+	DimensionManager.toggle_flat()
+	await _settle()
+	check(ira.ladder_here() == ladder, "2D: standing in front of it, it is a real ladder")
+	for i: int in 60:
+		ira.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.global_position.y > 2.0, "W climbs it (y = %.2f)" % ira.global_position.y)
+	DimensionManager.toggle_flat()
+	await _free(world)
+	DimensionManager.reset()
+
+
+func _test_squash_plank() -> void:
+	print("- F squashes a Vismriti blob into a 1D plank: walkable for 5 s, then it pops back")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(4, 1, 4), Vector3(-6, -0.5, 0))
+	_add_block(world, Vector3(4, 1, 4), Vector3(6, -0.5, 0))
+	var blob: VismritiBlob = VismritiBlob.new()
+	blob.patrol = PackedVector3Array([Vector3(-1, 0, 0), Vector3(1, 0, 0)])
+	blob.position = Vector3(0, 0, 0)
+	world.add_child(blob)
+	var ira: Ira = _add_ira(world, Vector3(-5, 0, 0))
+	await _settle()
+	blob.set_process(false)  # the test drives its clock
+	check(blob.is_dangerous() and blob.plank().collision_layer == 0, "a blob: dangerous, no plank")
+	check(blob.squash(Vector3.RIGHT) and blob.is_squashed(), "F: squashed flat")
+	check(blob.plank().collision_layer == 1 and not blob.is_dangerous(), "...into a solid plank, harmless")
+	ira.global_position = Vector3(0, 0.3, 0)  # out over the gap, on the plank
+	for i: int in 40:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.is_on_floor() and absf(ira.global_position.y) < 0.15, "she stands on it over the gap (y = %.2f)" % ira.global_position.y)
+	blob._process(4.5)
+	await _settle()
+	ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+	check(blob.is_squashed() and ira.is_on_floor(), "after 4.5 s: still a plank")
+	blob._process(0.6)
+	check(not blob.is_squashed() and blob.plank().collision_layer == 0, "after 5 s: it pops back into a blob")
+	for i: int in 40:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(ira.global_position.y < -0.5, "...and the plank is gone (she falls)")
+	await _free(world)
+
+
+func _test_portals() -> void:
+	print("- Surang-Keeda portals (only on purple panels) carry Ira, crates and blobs")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(30, 1, 20), Vector3(5, -0.5, 0))
+	var panels: Array[PortalPanel] = []
+	for x: float in [0.0, 10.0]:
+		var panel: PortalPanel = PortalPanel.new()
+		panel.size = Vector3(2.0, 2.4, 0.3)
+		panel.position = Vector3(x, 1.2, -3)
+		world.add_child(panel)
+		panels.append(panel)
+	var plain: PaperBlock = _add_block(world, Vector3(2, 2.4, 0.3), Vector3(5, 1.2, -3))
+	var portals: SurangPortals = SurangPortals.new()
+	world.add_child(portals)
+	var ira: Ira = _add_ira(world, Vector3(0, 0, 3))
+	await _settle()
+	check(not portals.place(0, Vector3(5, 1.2, 2), Vector3.FORWARD), "a plain wall: no portal")
+	check(plain != null and portals.place(0, Vector3(0, 1.2, 2), Vector3.FORWARD) and portals.is_open(0), "Q on a purple panel: portal A")
+	check(portals.place(1, Vector3(10, 1.2, 2), Vector3.FORWARD) and portals.is_open(1), "E on the other: portal B")
+	ira.global_position = Vector3(0, 0.05, -2.5)
+	await _frames(4)
+	check(ira.global_position.distance_to(Vector3(10, 0, -2.0)) < 1.2, "Ira walks into A and comes out of B (%s)" % ira.global_position)
+	check(not _overlaps_anything(ira), "...not inside anything")
+	var crate: PaperCrate = PaperCrate.new()
+	world.add_child(crate)
+	crate.global_position = Vector3(0, 1.0, -1.0)
+	crate.linear_velocity = Vector3(0, 0, -3)
+	var went: bool = false
+	for i: int in 60:
+		await get_tree().physics_frame
+		if crate.global_position.x > 8.0:
+			went = true
+			break
+	check(went, "a crate tossed into A comes out of B (%s)" % crate.global_position)
+	var blob: VismritiBlob = VismritiBlob.new()
+	world.add_child(blob)
+	blob.global_position = Vector3(10, 0, 5)
+	check(portals.carry(blob, 1) and blob.is_falling(), "a blob goes through and falls out of the other portal")
+	await _free(world)
+
+
+func _test_seam() -> void:
+	print("- Maha-Keeda's seam: R swaps the parallel roofs (bridge broken / gate closed), never into a wall")
+	var level: Node3D = await _patang(3)
+	var seam: ParallelRoof = level.get_node("Finale/Seam") as ParallelRoof
+	var bridge: PaperBlock = level.get_node("Finale/Seam/WorldB/Bridge") as PaperBlock
+	var gate: PaperWall = level.get_node("Finale/Seam/WorldB/Gate") as PaperWall
+	var ira: Ira = level.get_node("Ira") as Ira
+	check(not seam.world_b and bridge.collision_layer == 0 and gate.collision_layer == 0, "world A: the bridge is broken, the gate is open")
+	ira.global_position = Vector3(28.5, 0.05, -15.5)
+	check(level.call("in_seam_zone") and level.call("try_seam") and seam.world_b, "R on the tall roof: shift")
+	check(bridge.collision_layer == 1 and gate.collision_layer == 1, "world B: the bridge is whole, the gate is closed")
+	check(level.call("try_seam") and not seam.world_b, "R again: back to world A")
+	ira.global_position = Vector3(28.5, 0.05, -33.0)  # standing where the gate would be
+	check(not level.call("try_seam") and not seam.world_b, "standing in the gateway: the shift is refused (never inside a wall)")
+	ira.global_position = Vector3(0, 0.05, 6)
+	check(not level.call("try_seam"), "away from the tall roof, R does nothing")
+	await _free_level(level)
+
+
+func _test_interactions() -> void:
+	print("- T: ring the bell, ride the swing, talk to neighbours, pick up and put down crates")
+	var level: Node3D = await _patang(2)
+	var ira: Ira = level.get_node("Ira") as Ira
+	var hud: Hud = level.get_node("Hud") as Hud
+	var hood: Neighbourhood = level.get_node("Neighbourhood") as Neighbourhood
+	ira.global_position = hood.bell.global_position + Vector3(0, -2.27, 0.8)
+	await _frames(2)
+	check(hud.prompt_text().contains("Ring the temple bell"), "near the bell, a paper prompt: %s" % hud.prompt_text())
+	check(level.call("try_interact") and hood.is_bell_ringing(), "T rings the temple bell")
+	var swing: RooftopSwing = level.get_node("Props/Swing") as RooftopSwing
+	ira.global_position = swing.global_position + Vector3(0, 0.05, 0)
+	await _frames(2)
+	level.call("try_interact")
+	check(swing.is_riding() and ira.controls_locked, "T rides the swing")
+	for i: int in 30:
+		swing._process(0.12)
+	check(not swing.is_riding() and not ira.controls_locked, "...and gets off after a few swings")
+	var box: DialogueBox = level.get_node("DialogueBox") as DialogueBox
+	var ramu: PaperNeighbour = level.get_node("Props/Ramu") as PaperNeighbour
+	ira.global_position = ramu.global_position + Vector3(0, 0.05, 0.8)
+	await _frames(2)
+	box.stop()
+	level.call("try_interact")
+	check(box.is_active() and str(box.current_line()["speaker"]) == "Ramu Kaka", "T talks to Ramu Kaka (he remembers now)")
+	box.stop()
+	var bittu: PaperNeighbour = level.get_node("Props/Bittu") as PaperNeighbour
+	check(not bittu.remembers and bittu.conversation() == "bittu_forgot", "Bittu has still forgotten (kites quest not done)")
+	var crate: PaperCrate = level.get_node("Kites/Crate1") as PaperCrate
+	ira.global_position = crate.global_position + Vector3(0.8, -0.35, 0)
+	await _frames(2)
+	box.stop()  # (a practice blob may have bumped her on the way: Chhotu's warning)
+	check(level.call("try_interact") and level.call("carried") == crate and crate.carried, "T picks up a crate")
+	await _frames(2)
+	check(hud.prompt_text().contains("Put down"), "prompt: %s" % hud.prompt_text())
+	check(level.call("try_interact") and level.call("carried") == null and not crate.carried, "T puts it down")
+	await _free_level(level)
 
 
 func _test_world_dressing() -> void:
-	print("- Chapter 1 world: the neighbourhood is built, gameplay colliders stay, landings have juice")
-	DimensionManager.reset()
-	SaveGame.new_game()  # every level test starts from a fresh save
-	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
-	add_child(level)
-	await _settle()
-	level.call("skip_intro")
+	print("- Patang Nagar: rooftop festival built, Vismriti greys each quest area, landings have juice")
+	var level: Node3D = await _patang(0)
 	var hood: Neighbourhood = level.get_node("Neighbourhood") as Neighbourhood
-	check(hood.get_child_count() > 40 and hood.swing_count() >= 10, "%d props, %d swaying (kites, clothes, bell)" % [hood.get_child_count(), hood.swing_count()])
-	var tank: PaperBlock = level.get_node("StepHigh") as PaperBlock
-	check(not tank.show_box and tank.get_child_count() > 3, "StepHigh is now a round water tank...")
-	var shape_count: int = 0
-	for child: Node in tank.get_children():
-		shape_count += 1 if child is CollisionShape3D else 0
-	check(shape_count == 1, "...and still has its collider")
+	check(hood.get_child_count() > 40 and hood.swing_count() >= 8, "%d props, %d swaying (kites, clothes, bell)" % [hood.get_child_count(), hood.swing_count()])
+	check(hood.chai_stall != null and hood.bell != null, "chai stall and temple bell are there")
+	for area: String in ["Kettle", "Lamps", "Kites"]:
+		check(PaperGrey.is_grey(level.get_node(area)), "%s area starts grey (Vismriti)" % area)
+	check(not PaperGrey.is_grey(level.get_node("Hub")), "the chai roof keeps a little colour")
 	var ira: Ira = level.get_node("Ira") as Ira
 	var rig: CameraRig = level.get_node("CameraRig") as CameraRig
-	ira.set_physics_process(false)
-	ira.global_position = Vector3(0, 0, 9.6)  # a long jump from here lands on the same roof
+	ira.global_position = Vector3(0, 0.05, 9.6)  # a long jump from here lands on the same roof
 	await _settle()
 	for i: int in 25:
 		ira.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
@@ -727,10 +1006,7 @@ func _test_world_dressing() -> void:
 		puffs += 1 if child is DustPuff else 0
 	check(puffs >= 1, "landing makes a dust puff")
 	check(rig.is_shaking(), "a long-jump landing shakes the camera a little")
-	DimensionManager.reset()
-	level.queue_free()
-	await _settle()
-
+	await _free_level(level)
 
 func _test_fall_respawn() -> void:
 	print("- falling off the world puts Ira back on the last safe spot")
@@ -926,42 +1202,70 @@ func _test_reachability() -> void:
 	check(reach.can_reach_point((room.get_node("Mirror") as Node3D).global_position + Vector3.UP * 1.0, 0.6), "room: the mirror wormhole can be reached")
 	room.queue_free()
 	await _settle()
-	# Patang Nagar: + long jump, Aayam Chakra (2D)
-	SaveGame.new_game()
-	var outdoor: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
-	add_child(outdoor)
-	await _settle()
-	reach = Reachability.new(outdoor, {"teleport": true, "long": true, "flat": true})
-	reach.explore((outdoor.get_node("Ira") as Ira).global_position)
-	var missing: Array[String] = []
-	for yaad: Node in outdoor.get_node("Yaadein").get_children():
-		if not reach.can_reach_point((yaad as Node3D).global_position, 0.45):
-			missing.append(str(yaad.name))
-	check(missing.is_empty(), "Patang Nagar: every Yaad can be reached (missing: %s)" % ", ".join(missing))
-	check(reach.can_reach_point((outdoor.get_node("Yaadein/Yaad8") as Node3D).global_position, 0.45), "the Yaad on the tank by the chai stall can be reached")
-	check(reach.can_reach_point((outdoor.get_node("GehraKeeda") as Node3D).global_position, 0.8), "Patang Nagar: the Gehra-Keeda can be reached")
-	var no_tools: Reachability = Reachability.new(outdoor, {"grab": false})
-	no_tools.explore((outdoor.get_node("Ira") as Ira).global_position)
-	check(not no_tools.can_reach_point((outdoor.get_node("GehraKeeda") as Node3D).global_position, 0.8), "...but not by walking and jumping only (tools matter)")
-	# never inside a wall: Tez-Keeda from many spots in every direction
-	var ira: Ira = outdoor.get_node("Ira") as Ira
-	outdoor.call("skip_intro")
-	ira.set_physics_process(false)
-	var stuck: int = 0
-	var tried: int = 0
-	for k: int in 24:
-		ira.global_position = Vector3(-5.0 + (k % 6) * 2.0, 0.05, 6.0 - floori(k / 6.0) * 2.5)
-		if _overlaps_anything(ira):
-			continue  # this test spot is inside a crate: not a real start
-		tried += 1
-		ira.facing = Vector3(cos(k * 0.9), 0, sin(k * 0.9))
-		ira.teleport_cooldown_left = 0.0
-		ira.try_teleport()
-		if _overlaps_anything(ira):
-			stuck += 1
-	check(tried > 12 and stuck == 0, "Tez-Keeda never ends inside a wall (%d of %d did)" % [stuck, tried])
-	outdoor.queue_free()
-	await _settle()
+	# Patang Nagar, quest by quest, with only the tools Ira has at that point
+	var level: Node3D = await _patang(0)
+	var start: Vector3 = Vector3(0, 0.05, 8)
+	var kettle_at: Vector3 = (level.get_node("Kettle/ChaiKettle") as Node3D).global_position + Vector3.UP * 0.4
+	reach = Reachability.new(level, {"teleport": true, "long": true})
+	reach.explore(start)
+	check(reach.can_reach_point(kettle_at, 0.6), "quest 1: the kettle can be reached with Tez-Keeda")
+	var walking: Reachability = Reachability.new(level, {"long": true})
+	walking.explore(start)
+	check(not walking.can_reach_point(kettle_at, 0.6), "...but not without it (paper walls block walking)")
+	var stall: Vector3 = (level.get_node("Neighbourhood") as Neighbourhood).chai_stall.global_position
+	check(reach.can_reach_point(stall + Vector3(0, 0.5, 1.2), 0.8), "...and the chai stall to bring it back to")
+	await _free_level(level)
+	level = await _patang(1)
+	reach = Reachability.new(level, {"teleport": true, "long": true, "flat": true})
+	reach.explore(start)
+	var lamps_missing: Array[String] = []
+	for lamp_name: String in ["Lamp1", "Lamp2", "Lamp3"]:
+		var lamp: FestivalLamp = level.get_node("Lamps/" + lamp_name) as FestivalLamp
+		if not reach.can_reach_point(lamp.interact.global_position, 1.0):
+			lamps_missing.append(lamp_name)
+	check(lamps_missing.is_empty(), "quest 2: every lamp can be reached with 2D + ink ladder + ink crate (missing: %s)" % ", ".join(lamps_missing))
+	var flat_only_3d: Reachability = Reachability.new(level, {"teleport": true, "long": true})
+	flat_only_3d.explore(start)
+	check(not flat_only_3d.can_reach_point((level.get_node("Lamps/Lamp1") as FestivalLamp).interact.global_position, 1.0), "...lamp 1 needs Aayam Chakra (too far in 3D)")
+	check(not flat_only_3d.is_reached("LampRoof3") and not flat_only_3d.is_reached("LampRoof4"), "...the high roofs need 2D ink (not reachable in 3D)")
+	await _free_level(level)
+	level = await _patang(2)
+	reach = Reachability.new(level, {"teleport": true, "long": true, "flat": true})
+	reach.explore(start)
+	check(not reach.is_reached("KiteRoof"), "quest 3: the kite roof is too far without a squashed blob")
+	var blob: VismritiBlob = level.get_node("Kites/BridgeBlob") as VismritiBlob
+	var plank_at: Vector3 = blob.global_position
+	reach.add_box("Plank", AABB(plank_at - Vector3(VismritiBlob.PLANK_LENGTH * 0.5, 0.2, VismritiBlob.PLANK_WIDTH * 0.5), Vector3(VismritiBlob.PLANK_LENGTH, 0.2, VismritiBlob.PLANK_WIDTH)))
+	reach.explore(start)
+	check(reach.is_reached("KiteRoof"), "...on the plank (F) it can be reached")
+	var kite1: TangledKite = level.get_node("Kites/Kite1") as TangledKite
+	check(reach.can_reach_point(kite1.global_position + Vector3(0.3, TangledKite.LOW, 0), 1.2), "...kite 1, once lowered, can be reached")
+	check(reach.can_reach_point(Vector3(30.4, 1.3, 8.0), 1.2), "...kite 2, dropped beside the tank, can be reached")
+	var full_hands: Reachability = Reachability.new(level, {"teleport": true, "long": true, "flat": true, "grab": false})
+	full_hands.add_box("Plank", AABB(plank_at - Vector3(VismritiBlob.PLANK_LENGTH * 0.5, 0.2, VismritiBlob.PLANK_WIDTH * 0.5), Vector3(VismritiBlob.PLANK_LENGTH, 0.2, VismritiBlob.PLANK_WIDTH)))
+	full_hands.explore(start)
+	check(full_hands.is_reached("KiteRoof") and not full_hands.is_reached("PenFloor"), "...carrying a crate (no ledge grab) she can't get it into the pen: it must go through a portal")
+	await _free_level(level)
+	level = await _patang(3)
+	var seam: ParallelRoof = level.get_node("Finale/Seam") as ParallelRoof
+	var gehra_at: Vector3 = (level.get_node("Finale/GehraKeeda") as Node3D).global_position
+	reach = Reachability.new(level, {"teleport": true, "long": true, "flat": true})
+	reach.explore(Vector3(25, 0.05, 4))
+	check(reach.is_reached("StartPad") and not reach.can_reach_point(gehra_at, 0.8), "finale: the thread bridge leads to the tall roof; the Gehra-Keeda is not reachable in one world")
+	var points: Array[Vector3] = reach.reached_points()
+	var found: bool = false
+	for shift: int in 4:  # R: alternate between the two versions of the roof
+		seam.shift(null)
+		await _settle()
+		var other: Reachability = Reachability.new(level, {"teleport": true, "long": true, "flat": true})
+		other.explore(points[0])
+		other.grow(points)
+		points = other.reached_points()
+		if other.can_reach_point(gehra_at, 0.8):
+			found = true
+			break
+	check(found, "...switching worlds with R reaches it")
+	await _free_level(level)
 	# Chamak Nagar: + Poster Walk
 	SaveGame.new_game()
 	var chamak: Node3D = CHAMAK_SCENE.instantiate() as Node3D
@@ -969,7 +1273,7 @@ func _test_reachability() -> void:
 	await _settle()
 	reach = Reachability.new(chamak, {"teleport": true, "long": true, "flat": true, "poster": true})
 	reach.explore((chamak.get_node("Ira") as Ira).global_position)
-	missing.clear()
+	var missing: Array[String] = []
 	for yaad: Node in chamak.get_node("Yaadein").get_children():
 		if not reach.can_reach_point((yaad as Node3D).global_position, 0.45):
 			missing.append(str(yaad.name))
@@ -1118,9 +1422,9 @@ func _test_portal_loads_outdoor() -> void:
 
 
 func _test_outdoor_task() -> void:
-	print("- outside: Aayam lesson, the task counter, all 8 Yaadein open the Gehra-Keeda")
+	print("- Patang Utsav: three neighbour quests in order, each returns a Yaad and colour; finale -> Chapter 1 complete")
 	DimensionManager.reset()
-	SaveGame.new_game()  # every level test starts from a fresh save
+	SaveGame.new_game()
 	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
 	var loaded: Array[String] = []
 	level.set("change_scene", func(path: String) -> void: loaded.append(path))
@@ -1128,33 +1432,57 @@ func _test_outdoor_task() -> void:
 	await _settle()
 	var hud: Hud = level.get_node("Hud") as Hud
 	var ira: Ira = level.get_node("Ira") as Ira
-	var gehra: Wormhole = level.get_node("GehraKeeda") as Wormhole
+	ira.set_physics_process(false)
 	check((level.get_node("TitleCard") as TitleCard).title_text() == "Universe 1 - Patang Nagar", "arrival title card")
 	check(not level.call("try_toggle_dimension"), "C does nothing before Chhotu teaches it")
 	level.call("skip_intro")
 	await _frames(3)
-	check(hud.task_text() == "TASK: Find your 8 Yaadein (0/8)", "task: %s" % hud.task_text())
-	check(level.call("try_toggle_dimension") and DimensionManager.is_flat(), "after the lesson, C folds the world flat")
+	check(hud.task_text() == "TASK: Find the chaiwala's lost kettle", "quest 1 task in plain words: %s" % hud.task_text())
+	# quest 1: pick up the kettle, carry it home, T at the stall
+	var kettle: ChaiKettle = level.get_node("Kettle/ChaiKettle") as ChaiKettle
+	ira.global_position = kettle.global_position + Vector3(0.6, 0.05, 0)
+	await _frames(2)
+	(level.get_node("DialogueBox") as DialogueBox).stop()  # Chhotu's paper-wall lesson on the way
+	check(level.call("try_interact") and level.call("carried") == kettle, "T picks up the kettle")
+	check(hud.task_text() == "TASK: Return the kettle to the chai stall", "task: %s" % hud.task_text())
+	check(ira.hands_full, "hands full while carrying")
+	var stall: Node3D = (level.get_node("Neighbourhood") as Neighbourhood).chai_stall
+	ira.global_position = stall.global_position + Vector3(0, 0.05, 1.4)
+	await _frames(3)
+	check(kettle.global_position.distance_to(ira.global_position + Vector3.UP * 1.75) < 0.1, "the kettle rides over her head")
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+	level.call("try_interact")
+	check(level.call("quests_done") == 1 and hud.memory_text() == str(DialogueData.memory(0)["text"]), "kettle home: quest 1 done, a Yaad and its memory")
+	check(not PaperGrey.is_grey(level.get_node("Kettle")) and (level.get_node("Props/Ramu") as PaperNeighbour).remembers, "colour comes back, Ramu Kaka remembers")
+	check(hud.task_text().begins_with("TASK: Light the festival lamps"), "quest 2 starts: %s" % hud.task_text())
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+	ira.global_position = Vector3(4, 0.05, 7)  # (at the stall her flat body would fold into the counter)
+	await _frames(2)
+	check(level.call("try_toggle_dimension") and DimensionManager.is_flat(), "Chhotu taught Aayam Chakra: C folds flat")
 	level.call("try_toggle_dimension")
-	await _settle()
-	var yaadein: Array[Yaad] = []
-	for child: Node in level.get_node("Yaadein").get_children():
-		yaadein.append(child as Yaad)
-	check(yaadein.size() == 8, "8 Yaadein in the level")
-	yaadein[2].collect()
-	check(hud.task_text() == "TASK: Find your 8 Yaadein (1/8)", "one found: %s" % hud.task_text())
-	check(hud.memory_text() == str(DialogueData.memory(0)["text"]), "...and its memory flashes up")
-	yaadein[2].collect()
-	check(level.call("yaadein_collected") == 1, "the same page can't count twice")
-	check(not gehra.is_open, "the Gehra-Keeda is still closed")
-	for yaad: Yaad in yaadein:
-		yaad.collect()
-	check(hud.task_text().contains("Gehra-Keeda"), "all 8: the task changes (%s)" % hud.task_text())
-	check(gehra.is_open, "all 8 open the Gehra-Keeda")
-	var pulled: bool = true
-	for edge: Node in level.get_node("Vismriti").get_children():
-		pulled = pulled and (edge as VismritiEdge).pulled_back
-	check(pulled, "Vismriti pulls back at every edge")
+	for lamp_name: String in ["Lamp1", "Lamp2", "Lamp3"]:
+		(level.get_node("Lamps/" + lamp_name) as FestivalLamp).interact.use()
+		(level.get_node("DialogueBox") as DialogueBox).stop()
+	check(level.call("quests_done") == 2 and not PaperGrey.is_grey(level.get_node("Lamps")), "3 lamps lit: quest 2 done, colour back")
+	check(ira.global_position.distance_to(Vector3(0, 0.05, 6)) < 0.5, "...and Ira is back on the chai roof")
+	check(hud.task_text().contains("kite roof"), "quest 3 starts: %s" % hud.task_text())
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+	ira.global_position = Vector3(24, 0.05, 4)
+	await _frames(3)
+	check(level.get("portals_unlocked") and hud.task_text() == "TASK: Free the tangled kites (0/2)", "on the kite roof Surang-Keeda joins: %s" % hud.task_text())
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+	var kite1: TangledKite = level.get_node("Kites/Kite1") as TangledKite
+	kite1.lower(true)
+	kite1.interact.use()
+	(level.get_node("Kites/Blob2") as VismritiBlob).dissolve()
+	var kite2: TangledKite = level.get_node("Kites/Kite2") as TangledKite
+	check(kite2.is_low and kite2.interact.enabled, "the blob melted: kite 2 drops within reach")
+	kite2.interact.use()
+	check(level.call("quests_done") == 3 and level.call("kites_freed") == 2, "both kites free: quest 3 done")
+	var gehra: Wormhole = level.get_node("Finale/GehraKeeda") as Wormhole
+	check((level.get_node("Finale/MahaKeeda") as MahaKeeda).is_shown() and gehra.is_open, "Maa Maha-Keeda appears; the Gehra-Keeda opens far away")
+	check(hud.task_text().contains("seam"), "finale task: %s" % hud.task_text())
+	(level.get_node("DialogueBox") as DialogueBox).stop()
 	ira.global_position = gehra.global_position + Vector3(0, -1.45, 0.2)
 	await _frames(8)
 	check(level.call("is_chapter_complete"), "walking in: Chapter 1 complete")
@@ -1166,10 +1494,7 @@ func _test_outdoor_task() -> void:
 			break
 	check(loaded.size() == 1 and loaded[0] == "res://scenes/levels/tunnel.tscn", "...then the ink-thread tunnel ride (%s)" % [loaded])
 	check(SaveGame.chapter == 2 and SaveGame.scene.ends_with("chamak_nagar.tscn"), "progress saved: Continue goes to Chapter 2")
-	DimensionManager.reset()
-	level.queue_free()
-	await _settle()
-
+	await _free_level(level)
 
 func _test_chhotu_turns_round() -> void:
 	print("- Chhotu turns all the way round without the 'must be normalized' error")
@@ -1188,13 +1513,13 @@ func _test_save_progress() -> void:
 	check(not (title.get_node("Center/Rows/Buttons/Continue") as Button).visible, "no save yet: only New Game")
 	title.queue_free()
 	SaveGame.reach("res://scenes/levels/ghar.tscn", 1)
-	SaveGame.found_yaad("res://scenes/levels/ghar.tscn", "Yaad3")
+	SaveGame.found_yaad("res://scenes/levels/ghar.tscn", "quest_kettle")
 	SaveGame.unlock("poster_walk")
 	var fresh: SaveSystem = SaveSystem.new()
 	fresh.save_path = SaveGame.save_path
 	fresh.load_game()
 	check(fresh.has_save() and fresh.chapter == 1 and fresh.scene.ends_with("ghar.tscn"), "chapter and level come back from the file")
-	check(fresh.found_in("res://scenes/levels/ghar.tscn") == ["Yaad3"] and fresh.is_unlocked("poster_walk"), "found Yaadein and powers come back")
+	check(fresh.found_in("res://scenes/levels/ghar.tscn") == ["quest_kettle"] and fresh.is_unlocked("poster_walk"), "quests done and powers come back")
 	fresh.free()
 	title = TITLE_SCENE.instantiate() as Control
 	add_child(title)
@@ -1206,8 +1531,8 @@ func _test_save_progress() -> void:
 	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
 	add_child(level)
 	await _settle()
-	check(not level.has_node("Yaadein/Yaad3") or (level.get_node("Yaadein/Yaad3") as Node).is_queued_for_deletion(), "a saved Yaad is gone when the level loads again")
-	check((level.get_node("Hud") as Hud).task_text().contains("(1/8)"), "...and counts: %s" % (level.get_node("Hud") as Hud).task_text())
+	check(level.call("quests_done") == 1 and (level.get_node("Props/Ramu") as PaperNeighbour).remembers, "a saved quest stays done when the level loads again")
+	check((level.get_node("Hud") as Hud).task_text().begins_with("TASK: Light the festival lamps"), "...and the next quest goes on: %s" % (level.get_node("Hud") as Hud).task_text())
 	level.queue_free()
 	SaveGame.new_game()
 	await _settle()
@@ -1392,5 +1717,6 @@ func _overlaps_anything(ira: Ira) -> bool:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = shape_node.shape
 	query.transform = shape_node.global_transform
+	query.collision_mask = ira.collision_mask  # what is solid for her (not camera-only shapes)
 	query.exclude = [ira.get_rid()]
 	return not ira.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()

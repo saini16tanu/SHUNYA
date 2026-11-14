@@ -21,6 +21,46 @@ var _hint_raw: String = ""
 @onready var _memory_text: Label = $Memory/Rows/Text
 
 var _memory_tween: Tween
+var _prompt: PanelContainer
+var _prompt_row: HBoxContainer
+var _prompt_raw: String = ""
+
+
+## The small paper prompt near the bottom for what T would do here ("{T} Ring the bell").
+## Empty hides it.
+func show_prompt(text: String) -> void:
+	if text == _prompt_raw:
+		return
+	_prompt_raw = text
+	if _prompt == null:
+		_prompt = PanelContainer.new()
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = Color(1, 0.98, 0.93, 0.95)
+		style.border_color = Color(0.294, 0.247, 0.333)
+		style.set_border_width_all(3)
+		style.set_corner_radius_all(6)
+		style.set_content_margin_all(8)
+		_prompt.add_theme_stylebox_override("panel", style)
+		_prompt.anchor_left = 0.5
+		_prompt.anchor_right = 0.5
+		_prompt.anchor_top = 0.72
+		_prompt.anchor_bottom = 0.72
+		_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_prompt_row = HBoxContainer.new()
+		_prompt_row.add_theme_constant_override("separation", 6)
+		_prompt.add_child(_prompt_row)
+		add_child(_prompt)
+	for child: Node in _prompt_row.get_children():
+		_prompt_row.remove_child(child)
+		child.queue_free()
+	for part: Array in hint_parts(text):
+		_prompt_row.add_child(_key_cap(str(part[1])) if bool(part[0]) else _hint_label(str(part[1])))
+	_prompt.visible = not text.is_empty()
+	_prompt.reset_size()
+
+
+func prompt_text() -> String:
+	return _prompt_raw
 
 
 func set_yaadein(collected: int, total: int) -> void:
@@ -79,6 +119,7 @@ func show_hint(text: String) -> void:
 	Story.note_hint(text)
 	_hint.visible = not text.is_empty()
 	for child: Node in _hint_row.get_children():
+		_hint_row.remove_child(child)  # out at once, so the tag measures only the new text
 		child.queue_free()
 	for part: Array in hint_parts(text):
 		_hint_row.add_child(_key_cap(str(part[1])) if bool(part[0]) else _hint_label(str(part[1])))

@@ -8,7 +8,7 @@ extends Node
 
 signal changed
 
-const ALL_TOOLS: Array[String] = ["keede", "aayam", "poster", "kaal"]
+const ALL_TOOLS: Array[String] = ["keede", "aayam", "squash", "surang", "maha", "poster", "kaal"]
 const MAX_HINTS: int = 8
 
 var tools: Array[String] = []

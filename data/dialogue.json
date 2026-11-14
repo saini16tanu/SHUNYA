@@ -1,16 +1,22 @@
 {
-	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which chirp bank (chhotu / ira) and 'babble_pitch'; the rest is for a good computer voice (only Premium/Enhanced ones count, see scripts/voice.gd): 'india' = en-IN voice names to try first, 'prefer' = other English voices next, pitch 0..2, rate 0.1..10, 'tts': false = always chirps. Every line has a line_id = <conversation>_<n> (see voice/README.md). tools = the Diary's tool pages. memories = the 8 Yaadein in pickup order; doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
+	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which chirp bank (chhotu / ira) and 'babble_pitch'; the rest is for a good computer voice (only Premium/Enhanced ones count, see scripts/voice.gd): 'india' = en-IN voice names to try first, 'prefer' = other English voices next, pitch 0..2, rate 0.1..10, 'tts': false = always chirps. Every line has a line_id = <conversation>_<n> (see voice/README.md). tools = the Diary's tool pages. memories = Patang Nagar's 3 quest Yaadein (kettle, lamps, kites); doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
 
 	"speakers": {
 		"Ira": "#2f7f74",
 		"Chhotu": "#8a4fd8",
-		"Champion Ira": "#c8961e"
+		"Champion Ira": "#c8961e",
+		"Ramu Kaka": "#b0761c",
+		"Meera Aunty": "#c2405f",
+		"Bittu": "#2f6fbd"
 	},
 
 	"voices": {
 		"Ira": { "babble": "ira", "babble_pitch": 1.0, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "prefer": ["Zoe", "Ava", "Allison", "Susan", "Serena", "Kate", "Stephanie"], "pitch": 1.1, "rate": 0.92 },
 		"Champion Ira": { "babble": "ira", "babble_pitch": 0.88, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "prefer": ["Zoe", "Ava", "Allison", "Susan", "Serena", "Kate", "Stephanie"], "pitch": 0.97, "rate": 0.9 },
-		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "tts": false }
+		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "tts": false },
+		"Ramu Kaka": { "babble": "ira", "babble_pitch": 0.62, "tts": false },
+		"Meera Aunty": { "babble": "ira", "babble_pitch": 0.9, "tts": false },
+		"Bittu": { "babble": "chhotu", "babble_pitch": 0.78, "tts": false }
 	},
 
 	"conversations": {
@@ -41,22 +47,6 @@
 			{ "speaker": "Chhotu", "text": "Walk into the mirror, didi. Let's go!" }
 		],
 
-		"outside_arrival": [
-			{ "speaker": "Chhotu", "text": "Your mirror broke, and your memories flew out here." },
-			{ "speaker": "Chhotu", "text": "Eight Yaadein! And Vismriti is eating them. Hurry!" },
-			{ "speaker": "Ira", "text": "My own memories... Chalo, let's find them!" }
-		],
-		"aayam_lesson": [
-			{ "speaker": "Chhotu", "text": "Here you can fold the world flat. Press C!" },
-			{ "speaker": "Chhotu", "text": "In 2D, far things line up. Reach that high Yaad!" }
-		],
-		"aayam_done": [
-			{ "speaker": "Chhotu", "text": "Shabaash! Keede = WHERE. Aayam Chakra = HOW." },
-			{ "speaker": "Chhotu", "text": "Kaal-Ghadi = WHEN... we will find it later." }
-		],
-		"long_jump_lesson": [
-			{ "speaker": "Chhotu", "text": "Too wide to jump! Run, hold SHIFT, press SPACE." }
-		],
 		"chamak_arrival": [
 			{ "speaker": "Chhotu", "text": "Whoa! Chamak Nagar! Everything shines here, didi." },
 			{ "speaker": "Ira", "text": "That's... me? On every billboard?" },
@@ -86,22 +76,83 @@
 			{ "speaker": "Champion Ira", "text": "Remember me." },
 			{ "speaker": "Chhotu", "text": "A new wormhole! Maa's light is close!" }
 		],
-		"outside_complete": [
-			{ "speaker": "Chhotu", "text": "All eight! Look, Vismriti is pulling back!" },
-			{ "speaker": "Chhotu", "text": "A Gehra-Keeda! Maa's light is in the next universe!" },
-			{ "speaker": "Ira", "text": "Then that's where we go. Chalo!" }
+		"outside_arrival": [
+			{ "speaker": "Chhotu", "text": "Patang Nagar! Kite festival day... but everything is grey." },
+			{ "speaker": "Ira", "text": "Vismriti is erasing the whole festival!" },
+			{ "speaker": "Chhotu", "text": "Help the neighbours remember. Start at the chai stall." }
+		],
+		"paper_lesson": [
+			{ "speaker": "Chhotu", "text": "Thin paper walls! Face one and press X to zip through." },
+			{ "speaker": "Chhotu", "text": "Thick stone walls? Even I can't zip through those." }
+		],
+		"kettle_done": [
+			{ "speaker": "Ramu Kaka", "text": "My kettle! Ira beta... I remember you now!" },
+			{ "speaker": "Chhotu", "text": "Colour is coming back! And a Yaad for you, didi." }
+		],
+		"aayam_lesson": [
+			{ "speaker": "Chhotu", "text": "New power: Aayam Chakra! Press C to fold everything flat." },
+			{ "speaker": "Chhotu", "text": "In 2D, far roofs line up. Try the north edge!" }
+		],
+		"lamp_turn": [
+			{ "speaker": "Chhotu", "text": "These roofs line up the other way, didi." },
+			{ "speaker": "Chhotu", "text": "Turn the camera a quarter turn, then press C." }
+		],
+		"ink_lesson": [
+			{ "speaker": "Chhotu", "text": "That ladder is only ink. In 2D it's real: press W!" },
+			{ "speaker": "Chhotu", "text": "Ink crates too. But careful: in 3D they vanish!" }
+		],
+		"lamps_done": [
+			{ "speaker": "Meera Aunty", "text": "The lamps are lit! Ira, our festival is glowing again." },
+			{ "speaker": "Chhotu", "text": "Another Yaad! Now, the poor tangled kites..." }
+		],
+		"squash_lesson": [
+			{ "speaker": "Chhotu", "text": "A blob! Aim at it and press F." },
+			{ "speaker": "Chhotu", "text": "Squashed into 1D, it's a plank for five seconds!" }
+		],
+		"surang_lesson": [
+			{ "speaker": "Chhotu", "text": "My cousin Surang-Keeda is here! Q and E make portals." },
+			{ "speaker": "Chhotu", "text": "Only on purple walls. In one portal, out the other!" }
+		],
+		"kites_done": [
+			{ "speaker": "Bittu", "text": "My kites are flying! Thank you, Ira didi!" },
+			{ "speaker": "Chhotu", "text": "Didi... look at the sky. Is that...?" }
+		],
+		"maha_appears": [
+			{ "speaker": "Chhotu", "text": "Maa! Maa Maha-Keeda! She opened a seam for us." },
+			{ "speaker": "Chhotu", "text": "On the tall roof, press R to slip between worlds." }
+		],
+		"seam_lesson": [
+			{ "speaker": "Chhotu", "text": "Here, the bridge is broken. In the other roof, it's whole!" },
+			{ "speaker": "Chhotu", "text": "But there, the gate is shut. Switch back and forth!" }
+		],
+		"blob_bump": [
+			{ "speaker": "Chhotu", "text": "Ouch! Blobs push you away. Squash them flat with F!" }
+		],
+		"ramu_forgot": [
+			{ "speaker": "Ramu Kaka", "text": "Who are you? I... forgot my own kettle." },
+			{ "speaker": "Ramu Kaka", "text": "It flew off west, past the paper walls." }
+		],
+		"ramu_remember": [
+			{ "speaker": "Ramu Kaka", "text": "Chai is ready, Ira beta! Come back anytime." }
+		],
+		"meera_forgot": [
+			{ "speaker": "Meera Aunty", "text": "Lamps? What lamps? Everything feels so dark today." }
+		],
+		"meera_remember": [
+			{ "speaker": "Meera Aunty", "text": "Patang Utsav looks lovely with lamps again!" }
+		],
+		"bittu_forgot": [
+			{ "speaker": "Bittu", "text": "My kites are stuck. I can't even remember flying them." }
+		],
+		"bittu_remember": [
+			{ "speaker": "Bittu", "text": "Look at them go! Highest kites in Patang Nagar!" }
 		]
 	},
 
 	"memories": [
-		{ "text": "Maa calling me for dinner.", "doodle": "dinner" },
-		{ "text": "Papa's silly jokes. I always laughed.", "doodle": "smile" },
-		{ "text": "My first day of school.", "doodle": "school" },
-		{ "text": "Dadi's stories under the blanket.", "doodle": "book" },
-		{ "text": "Rain on the window, and hot chai.", "doodle": "chai" },
-		{ "text": "Flying kites on the roof.", "doodle": "kite" },
-		{ "text": "My drawing, up on the fridge.", "doodle": "drawing" },
-		{ "text": "Counting stars with Papa.", "doodle": "stars" }
+		{ "text": "Rain on the window, and hot chai with Papa.", "doodle": "chai" },
+		{ "text": "Counting Diwali lamps with Papa on our roof.", "doodle": "stars" },
+		{ "text": "My first kite. It flew higher than the water tank!", "doodle": "kite" }
 	],
 
 	"memories_chamak": [
@@ -115,6 +166,9 @@
 	"tools": {
 		"keede": { "name": "Keede: Tez-Keeda", "axis": "WHERE", "text": "Press X: zip a few steps forward through space.", "locked": "Chhotu's worm power. Not yet." },
 		"aayam": { "name": "Aayam Chakra", "axis": "HOW", "text": "Press C: fold the world flat (2D). Far blocks line up.", "locked": "The dimension dial. Not yet." },
+		"squash": { "name": "Dhaaga-Daab (1D squash)", "axis": "HOW", "text": "Aim at a blob, press F: a walkable plank for 5 s.", "locked": "Not yet." },
+		"surang": { "name": "Surang-Keeda", "axis": "WHERE", "text": "Q and E: portals on purple-bordered walls.", "locked": "Chhotu's cousin. Not yet." },
+		"maha": { "name": "Maha-Keeda's seam", "axis": "WHERE", "text": "R on the tall roof: shift to the parallel roof.", "locked": "Chhotu's Maa. Not yet." },
 		"poster": { "name": "Poster Walk", "axis": "GIFT", "text": "In 2D, at a poster press W to step in. C pops out.", "locked": "A gift from Chamak Nagar. Not yet." },
 		"kaal": { "name": "Kaal-Ghadi", "axis": "WHEN", "text": "Turn time back.", "locked": "Time itself. We will find it later." }
 	},
@@ -125,9 +179,24 @@
 		"teleport": "{X} or right mouse: Tez-Keeda across the gap",
 		"jump": "{SPACE} jump up on your bed",
 		"portal": "Walk into the mirror wormhole",
-		"aayam": "{C} Aayam Chakra. Reach the high Yaad!",
-		"aayam_2d": "In 2D, far blocks line up. Step, then shelf!",
-		"aayam_back": "{C} back to 3D",
+		"arrival": "Talk to Ramu Kaka at the chai stall: {T}",
+		"kettle_find": "Paper walls: face one and press {X}",
+		"kettle_lanes": "Stone stops you. Find the lane with only paper",
+		"kettle_back": "Carry the kettle to the chai stall, then {T}",
+		"aayam": "At the north edge, press {C} to fold flat",
+		"aayam_walk": "In 2D the far roof is right there. Walk over!",
+		"aayam_back": "{C} back to 3D. Then {T} lights the lamp",
+		"lamp_turn": "Turn the camera a quarter turn, then {C}",
+		"ladder": "In 2D the ink ladder is real: {W} climbs",
+		"ink_crate": "The ink crate is solid only in 2D",
+		"squash": "Aim at a blob and press {F}",
+		"plank": "Squash the blob over the gap, then run across!",
+		"surang": "{Q} portal A, {E} portal B: aim at purple walls",
+		"kite_switch": "Send a crate through a portal onto the switch",
+		"kite_tank": "Send the blob through a portal into the tank",
+		"kite_free": "{T} frees the kite",
+		"seam": "On the tall roof, press {R} to shift worlds",
+		"carry": "{T} puts it down",
 		"crowded": "Too crowded to fold flat here",
 		"long_jump": "Run + hold {SHIFT} + {SPACE} long jump",
 		"gehra": "Walk into the Gehra-Keeda",
