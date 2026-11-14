@@ -3,18 +3,24 @@ extends Node
 ## Kept in code (not in project.godot) so the whole key map is readable in one place.
 ## It is the first autoload, so the actions exist before any scene reads input.
 ## The Controls page (pause menu) and the Diary both list CONTROLS from here.
+##
+## Mouse look: during gameplay (a CameraRig in the scene and the game not paused) the mouse is
+## captured, so moving it orbits the camera round Ira with no button. ESC, the Diary, Settings or
+## any menu pauses the game, and that releases the mouse; closing them captures it again.
 
 const KEYS: Dictionary = {
-	"move_forward": [KEY_W, KEY_UP],
-	"move_back": [KEY_S, KEY_DOWN],
-	"move_left": [KEY_A, KEY_LEFT],
-	"move_right": [KEY_D, KEY_RIGHT],
+	"move_forward": [KEY_W],
+	"move_back": [KEY_S],
+	"move_left": [KEY_A],
+	"move_right": [KEY_D],
 	"jump": [KEY_SPACE],
 	"long_jump": [KEY_SHIFT],  # hold while running, then SPACE. Left Shift only (see below)
 	"teleport": [KEY_X],  # Tez-Keeda (also the right mouse button, see MOUSE)
 	"dimension": [KEY_C],  # Aayam Chakra: 3D <-> 2D
-	"camera_left": [KEY_Q],
-	"camera_right": [KEY_E],
+	"camera_left": [KEY_LEFT],  # arrow keys turn and tilt the camera (the mouse does too)
+	"camera_right": [KEY_RIGHT],
+	"camera_up": [KEY_UP],
+	"camera_down": [KEY_DOWN],
 	"advance": [KEY_ENTER, KEY_KP_ENTER],  # next dialogue line; hold to skip a scene
 	"dialogue_back": [KEY_BACKSPACE],  # previous dialogue line
 	"diary": [KEY_TAB],  # Yaadon ki Diary
@@ -31,10 +37,32 @@ const CONTROLS: Array[Array] = [
 	["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
 	["move_right", "Walk right"], ["jump", "Jump"], ["long_jump", "Hold while running + SPACE: long jump"],
 	["teleport", "Tez-Keeda teleport"], ["dimension", "Aayam Chakra (3D / 2D)"],
-	["camera_left", "Turn camera left"], ["camera_right", "Turn camera right"],
-	["camera_mouse", "Turn camera"], ["advance", "Next line (hold: skip)"], ["dialogue_back", "Previous line"], ["diary", "Yaadon ki Diary"],
+	["camera_mouse", "Look around"], ["camera_left", "Turn camera left"], ["camera_right", "Turn camera right"],
+	["camera_up", "Tilt camera up"], ["camera_down", "Tilt camera down"], ["advance", "Next line (hold: skip)"], ["dialogue_back", "Previous line"], ["diary", "Yaadon ki Diary"],
 	["pause", "Pause"], ["mute", "Mute"], ["toggle_fps", "FPS counter"],
 ]
+
+
+## False stops the capture (dev helpers and tests).
+var mouse_look_enabled: bool = true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if wants_mouse_captured() else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
+
+## True during gameplay: a camera rig is in the scene and nothing (menu, diary, settings) paused it.
+func wants_mouse_captured() -> bool:
+	var tree: SceneTree = get_tree()
+	return mouse_look_enabled and not tree.paused and tree.get_first_node_in_group("camera_rigs") != null
 
 
 func _enter_tree() -> void:
@@ -57,7 +85,7 @@ func _enter_tree() -> void:
 ## The keys (and mouse buttons) for an action, readable: "X / Right mouse".
 static func keys_for(action: String) -> String:
 	if action == "camera_mouse":
-		return "Left mouse drag"
+		return "Move the mouse"
 	var names: Array[String] = []
 	for key: Key in KEYS.get(action, []):
 		var key_name: String = OS.get_keycode_string(key)

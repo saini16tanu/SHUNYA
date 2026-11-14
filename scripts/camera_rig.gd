@@ -1,8 +1,9 @@
 class_name CameraRig
 extends Node3D
-## Third-person camera behind and above Ira; Q/E, or dragging with the left mouse button, turn it
-## round her (a drag up/down also tilts it a little). Drag, not a captured mouse, so the speaker
-## button and menus stay clickable.
+## Third-person orbit camera round Ira. Free mouse look: during gameplay the mouse is captured
+## (autoload GameInput) and moving it orbits the camera round her and tilts it up/down, no button.
+## The arrow keys also turn (left/right) and tilt (up/down). Mouse sensitivity and invert Y come
+## from Settings (autoload Sound). ESC or any menu releases the mouse.
 ##
 ## In 2D (Aayam Chakra) it swings to a side view and becomes orthographic. The swing is a "dolly
 ## zoom": the camera backs away while its lens narrows, so Ira keeps the same size on screen and the
@@ -22,14 +23,15 @@ const PITCH_FLAT: float = -3.0
 @export var target: Node3D
 @export var distance: float = 6.5
 @export var pitch_degrees: float = -24.0
-@export var turn_speed_degrees: float = 110.0
+@export var turn_speed_degrees: float = 110.0  ## arrow keys left/right
+@export var tilt_speed_degrees: float = 60.0  ## arrow keys up/down
 @export var follow_half_life: float = 0.1  ## seconds to close half the gap to Ira
 @export var flat_view_height: float = 9.0  ## metres of world the 2D view shows top to bottom
 @export var blend_seconds: float = 0.6
 @export var look_height: float = 1.0  ## aim at her chest, not her feet
-@export var mouse_turn: float = 0.006  ## radians per pixel of left-mouse drag
-@export var mouse_tilt: float = 0.15  ## degrees per pixel of left-mouse drag (up/down)
-@export var pitch_range: Vector2 = Vector2(-55.0, -8.0)
+@export var mouse_turn: float = 0.004  ## radians per pixel of mouse movement (x sensitivity)
+@export var mouse_tilt: float = 0.12  ## degrees per pixel of mouse movement up/down (x sensitivity)
+@export var pitch_range: Vector2 = Vector2(-65.0, 10.0)
 @export var return_half_life: float = 0.25  ## seconds to win back half the room after a wall is gone
 
 var yaw: float = 0.0  ## 3D view direction (Q/E)
@@ -50,6 +52,7 @@ var _first_physics_frame: int = 0
 
 
 func _ready() -> void:
+	add_to_group("camera_rigs")
 	DimensionManager.dimension_changed.connect(_on_dimension_changed)
 	spring_arm.spring_length = distance
 	spring_arm.collision_mask = 1 | Neighbourhood.CAMERA_ONLY_LAYER  # also trees and house walls
@@ -75,10 +78,9 @@ func _on_dimension_changed(_old_dim: DimensionSystem.Dim, new_dim: DimensionSyst
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion == null or DimensionManager.is_flat():
+	if motion == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		drag(motion.relative)
+	mouse_look(motion.relative)
 
 
 ## A short shake (a hard landing): `size` metres at first, gone after `seconds`.
@@ -92,15 +94,21 @@ func is_shaking() -> bool:
 	return _shake_left > 0.0
 
 
-## A left-mouse drag of `pixels`: sideways turns round Ira, up/down tilts.
-func drag(pixels: Vector2) -> void:
-	yaw -= pixels.x * mouse_turn
-	pitch_degrees = clampf(pitch_degrees - pixels.y * mouse_tilt, pitch_range.x, pitch_range.y)
+## The mouse moved by `pixels` (captured): sideways orbits round Ira, up/down tilts (mouse up =
+## look up, unless Settings > Invert Y). Ignored in 2D: the side view stays fixed.
+func mouse_look(pixels: Vector2) -> void:
+	if DimensionManager.is_flat():
+		return
+	var speed: float = Sound.mouse_sensitivity
+	yaw -= pixels.x * mouse_turn * speed
+	var up_down: float = pixels.y * (-1.0 if Sound.invert_y else 1.0)
+	pitch_degrees = clampf(pitch_degrees - up_down * mouse_tilt * speed, pitch_range.x, pitch_range.y)
 
 
 func _process(delta: float) -> void:
 	if not DimensionManager.is_flat():
 		yaw += deg_to_rad(turn_speed_degrees) * Input.get_axis("camera_right", "camera_left") * delta
+		pitch_degrees = clampf(pitch_degrees + tilt_speed_degrees * Input.get_axis("camera_down", "camera_up") * delta, pitch_range.x, pitch_range.y)
 	var goal: float = 1.0 if DimensionManager.is_flat() else 0.0
 	flat_blend = move_toward(flat_blend, goal, delta / blend_seconds)
 	if target != null:

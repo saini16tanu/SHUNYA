@@ -121,7 +121,7 @@
 
 	"hints": {
 		"skip": "{ENTER} next   |   {BACKSPACE} back   |   hold {ENTER} skip",
-		"move": "{W}{A}{S}{D} or arrows: walk",
+		"move": "{W}{A}{S}{D}: walk. Move the mouse to look around",
 		"teleport": "{X} or right mouse: Tez-Keeda across the gap",
 		"jump": "{SPACE} jump up on your bed",
 		"portal": "Walk into the mirror wormhole",

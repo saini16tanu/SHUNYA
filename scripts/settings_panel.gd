@@ -17,6 +17,7 @@ var _tip: Label
 var _test: Button
 var _voice_info: Label
 var _mute: CheckButton
+var _invert: CheckButton
 
 
 func _ready() -> void:
@@ -63,6 +64,11 @@ func _ready() -> void:
 	_slider("voices", "Character voices", 0.0, 1.0, func(v: float) -> void: Sound.set_voice_volume(v))
 	_slider("ira_pitch", "Ira voice pitch", 0.6, 1.6, func(v: float) -> void: Sound.set_voice_pitch("Ira", v), true)
 	_slider("chhotu_pitch", "Chhotu voice pitch", 0.6, 1.6, func(v: float) -> void: Sound.set_voice_pitch("Chhotu", v), true)
+	_slider("mouse", "Mouse sensitivity", 0.2, 3.0, func(v: float) -> void: Sound.set_mouse_sensitivity(v), true)
+	_invert = CheckButton.new()
+	_invert.text = "Invert mouse Y (mouse up = look down)"
+	_invert.toggled.connect(func(on: bool) -> void: Sound.set_invert_y(on))
+	_rows.add_child(_invert)
 	var style_row: HBoxContainer = HBoxContainer.new()
 	style_row.add_theme_constant_override("separation", 14)
 	var style_label: Label = Label.new()
@@ -131,7 +137,7 @@ func is_open() -> bool:
 	return visible
 
 
-## The slider called `name` (master, music, effects, voices, ira_pitch, chhotu_pitch). Tests use it.
+## The slider called `name` (master, music, effects, voices, ira_pitch, chhotu_pitch, mouse). Tests use it.
 func slider(slider_name: String) -> HSlider:
 	return _sliders.get(slider_name) as HSlider
 
@@ -163,7 +169,7 @@ func _slider(slider_name: String, text: String, low: float, high: float, apply: 
 	bar.value_changed.connect(func(v: float) -> void:
 		apply.call(v)
 		value.text = _value_text(v, pitch))
-	if pitch:  # let the player hear the new pitch
+	if slider_name.ends_with("pitch"):  # let the player hear the new pitch
 		bar.drag_ended.connect(func(_changed: bool) -> void:
 			Sound.play_syllable("ira" if slider_name == "ira_pitch" else "chhotu", "hello", Voice.babble_pitch("Ira" if slider_name == "ira_pitch" else "Chhotu")))
 	row.add_child(label)
@@ -182,10 +188,11 @@ func _read_settings() -> void:
 	var now: Dictionary = {
 		"master": Sound.master_volume, "music": Sound.music_volume, "effects": Sound.sfx_volume,
 		"voices": Sound.voice_volume, "ira_pitch": Sound.pitch_of("Ira"), "chhotu_pitch": Sound.pitch_of("Chhotu"),
+		"mouse": Sound.mouse_sensitivity,
 	}
 	for key: String in now:
 		(_sliders[key] as HSlider).set_value_no_signal(now[key])
-		(_values[key] as Label).text = _value_text(float(now[key]), key.ends_with("pitch"))
+		(_values[key] as Label).text = _value_text(float(now[key]), key.ends_with("pitch") or key == "mouse")
 	_style.select(maxi(SoundSystem.VOICE_STYLES.find(Sound.voice_style), 0))
 	_tip.visible = Voice.needs_voice_tip()
 	_voice_info.text = voice_info()
@@ -198,3 +205,4 @@ func voice_info() -> String:
 	var ira: String = Voice.voice_name("Ira") if Sound.voice_style == "spoken" and Voice.has_good_voice("Ira") else "cute chirps"
 	return "Ira: %s  -  Chhotu: cute chirps (recorded lines play first)" % ira
 	_mute.set_pressed_no_signal(Sound.muted)
+	_invert.set_pressed_no_signal(Sound.invert_y)

@@ -37,6 +37,8 @@ var voice_volume: float = 0.8  ## 0..1: chirps, recorded lines and computer voic
 var voice_style: String = "spoken"
 var muted: bool = false
 var voice_pitch: Dictionary = {"Ira": 1.0, "Chhotu": 1.0}  ## 0.6..1.6, per character
+var mouse_sensitivity: float = 1.0  ## 0.2..3.0, mouse look speed (Settings)
+var invert_y: bool = false  ## mouse up looks down (Settings)
 var settings_path: String = DEFAULT_SETTINGS_PATH  ## tests point this at a scratch file
 
 var _sfx: Dictionary = {}  ## name -> AudioStream
@@ -188,6 +190,16 @@ func set_voice_volume(value: float) -> void:
 const VOICE_STYLES: Array[String] = ["spoken", "chirps", "off"]
 
 
+func set_mouse_sensitivity(value: float) -> void:
+	mouse_sensitivity = clampf(value, 0.2, 3.0)
+	_apply()
+
+
+func set_invert_y(on: bool) -> void:
+	invert_y = on
+	_apply()
+
+
 func set_voice_style(style: String) -> void:
 	if style in VOICE_STYLES:
 		voice_style = style
@@ -223,6 +235,8 @@ func load_settings() -> void:
 		if not voice_style in VOICE_STYLES:
 			voice_style = "spoken"
 		muted = bool(config.get_value("audio", "muted", muted))
+		mouse_sensitivity = clampf(float(config.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.2, 3.0)
+		invert_y = bool(config.get_value("controls", "invert_y", invert_y))
 		for speaker: String in voice_pitch.keys():
 			voice_pitch[speaker] = float(config.get_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker]))
 	_apply(false)
@@ -236,6 +250,8 @@ func save_settings() -> Error:
 	config.set_value("audio", "voice_volume", voice_volume)
 	config.set_value("audio", "voice_style", voice_style)
 	config.set_value("audio", "muted", muted)
+	config.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	config.set_value("controls", "invert_y", invert_y)
 	for speaker: String in voice_pitch.keys():
 		config.set_value("voices", speaker.to_lower() + "_pitch", voice_pitch[speaker])
 	return config.save(settings_path)

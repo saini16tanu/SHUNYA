@@ -126,7 +126,8 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 - Every line heard, the task and the tools learned go to autoload `Story`; TAB opens the Diary.
 - Keys: X / right mouse = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~7.3 m; a
   normal jump is ~4.2 m, the gap is 5.5 m), C = Aayam Chakra (locked until Chhotu teaches it
-  outside), left-mouse drag or Q/E = camera, TAB diary, ESC pause, M or the speaker button = mute.
+  outside), mouse look (captured during play; ESC or any menu frees it) + arrow keys = camera
+  (sensitivity, invert Y in Settings), WASD = walk, TAB diary, ESC pause, M or the speaker button = mute.
 - Jumps forgive: coyote time and jump buffer 0.12 s. Falling off = back to the last safe spot.
 - 2D is "flat paper": blocks from `DimensionSystem.FLAT_FRONT` in front of Ira's plane to
   `FLAT_BEHIND` behind it are solid for her (and that is all the 2D camera shows).
@@ -144,7 +145,7 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 | `scenes/diary.tscn`, `scripts/diary.gd` | autoload `Diary` (`DiaryBook`): Yaadon ki Diary (TAB) |
 | `scenes/screen_fx.tscn`, `scripts/screen_fx.gd` | autoload `ScreenFX` (`ScreenEffects`): ink-thread stitch, paper fade |
 | `scripts/ink_thread.gd` | `InkThread`: the teleport's sewn thread |
-| `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks), Q/E + left-mouse drag; side view + orthographic in 2D |
+| `scripts/camera_rig.gd` | third-person follow camera with a SpringArm3D (never inside blocks), free mouse look + arrow keys turn/tilt; side view + orthographic in 2D |
 | `scripts/chhotu.gd` | Chhotu (visual only): follows Ira, or "free" in the opening scene until `join()` |
 | `scenes/dialogue_box.tscn`, `scripts/dialogue_box.gd` | `DialogueBox`: paper box, letter-by-letter text, spoken (or blips), ENTER to continue |
 | `scripts/dialogue_data.gd`, `data/dialogue.json` | `DialogueData`: conversations, memories, hints, speaker colours, voices |

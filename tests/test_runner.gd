@@ -34,6 +34,7 @@ func _run() -> void:
 	await _test_teleport_cooldown()
 	await _test_dimension_switch()
 	await _test_camera_spring_arm()
+	await _test_mouse_look()
 	await _test_chhotu_spread()
 	await _test_fps_toggle()
 	await _test_dialogue_advances()
@@ -161,6 +162,61 @@ func _test_camera_spring_arm() -> void:
 	await _frames(150)
 	check(rig.arm_length > rig.distance - 0.05, "...but glides back to full distance (%.2f m)" % rig.arm_length)
 	await _free(world)
+
+
+func _test_mouse_look() -> void:
+	print("- real 3D camera: captured mouse orbits, arrows turn and tilt, menus release the mouse")
+	DimensionManager.reset()
+	check(not GameInput.wants_mouse_captured(), "no camera (title screen): mouse free")
+	var world: Node3D = _new_world()
+	_add_block(world, Vector3(20, 1, 20), Vector3(0, -0.5, 0))
+	var ira: Ira = _add_ira(world, Vector3.ZERO)
+	var rig: CameraRig = CAMERA_SCENE.instantiate() as CameraRig
+	rig.target = ira
+	world.add_child(rig)
+	await _frames(3)
+	check(GameInput.wants_mouse_captured(), "gameplay: the mouse is captured")
+	get_tree().paused = true
+	check(not GameInput.wants_mouse_captured(), "ESC / Diary / Settings pause the game: the mouse is released")
+	get_tree().paused = false
+	check(GameInput.wants_mouse_captured(), "closing the menu captures it again")
+	var saved: Array = [Sound.mouse_sensitivity, Sound.invert_y]
+	Sound.mouse_sensitivity = 1.0
+	Sound.invert_y = false
+	var yaw0: float = rig.yaw
+	var pitch0: float = rig.pitch_degrees
+	rig.mouse_look(Vector2(100, 0))
+	check(rig.yaw < yaw0 - 0.2, "moving the mouse right orbits the camera (no button)")
+	rig.mouse_look(Vector2(0, -50))
+	check(rig.pitch_degrees > pitch0, "mouse up: look up")
+	Sound.invert_y = true
+	var pitch1: float = rig.pitch_degrees
+	rig.mouse_look(Vector2(0, -50))
+	check(rig.pitch_degrees < pitch1, "Invert Y: mouse up looks down")
+	Sound.invert_y = false
+	var yaw1: float = rig.yaw
+	Sound.mouse_sensitivity = 2.0
+	rig.mouse_look(Vector2(100, 0))
+	check(absf((yaw1 - rig.yaw) - 0.4 * 2.0) < 0.01, "sensitivity scales the turn")
+	var yaw2: float = rig.yaw
+	Input.action_press("camera_left")
+	await _frames(10)
+	Input.action_release("camera_left")
+	check(rig.yaw > yaw2 + 0.05, "Left arrow turns the camera")
+	var pitch2: float = rig.pitch_degrees
+	Input.action_press("camera_up")
+	await _frames(10)
+	Input.action_release("camera_up")
+	check(rig.pitch_degrees > pitch2, "Up arrow tilts the camera up")
+	var start: Vector3 = ira.global_position
+	Input.action_press("camera_up")
+	await _frames(10)
+	Input.action_release("camera_up")
+	check(ira.global_position.distance_to(start) < 0.05, "arrows never move Ira (WASD does)")
+	Sound.mouse_sensitivity = float(saved[0])
+	Sound.invert_y = bool(saved[1])
+	await _free(world)
+	check(not GameInput.wants_mouse_captured(), "camera gone: mouse free again")
 
 
 func _test_chhotu_spread() -> void:
@@ -385,12 +441,17 @@ func _test_settings_save_load() -> void:
 	Sound.set_sfx_volume(0.35)
 	Sound.set_voice_volume(0.45)
 	Sound.set_voice_style("chirps")
+	Sound.set_mouse_sensitivity(1.7)
+	Sound.set_invert_y(true)
 	check(FileAccess.file_exists(Sound.settings_path), "a change writes the file at once")
 	Sound.music_volume = 1.0
 	Sound.sfx_volume = 1.0
 	Sound.voice_volume = 1.0
 	Sound.voice_style = "spoken"
+	Sound.mouse_sensitivity = 1.0
+	Sound.invert_y = false
 	Sound.load_settings()
+	check(is_equal_approx(Sound.mouse_sensitivity, 1.7) and Sound.invert_y, "mouse sensitivity and invert Y come back")
 	check(is_equal_approx(Sound.music_volume, 0.25) and is_equal_approx(Sound.sfx_volume, 0.35), "music and effects come back")
 	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.voice_style == "chirps", "voice volume and voice style come back")
 	var bus: int = AudioServer.get_bus_index("Music")
