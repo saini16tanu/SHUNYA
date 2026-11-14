@@ -1,5 +1,5 @@
 {
-	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which gibberish syllables (chhotu / ira) and 'babble_pitch'; the rest is for spoken lines (text-to-speech): 'india' = English (India) voice names to try first ('any_india' = any en-IN voice is fine), 'prefer' = other English voices to try next, pitch 0..2, rate 0.1..10. tools = the Diary's tool pages. memories = the 8 Yaadein in pickup order; doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
+	"_help": "SHUNYA dialogue. Rules: every line under 12 words, at most 3 lines per conversation (a test checks). speakers = name colours. voices: 'babble' = which chirp bank (chhotu / ira) and 'babble_pitch'; the rest is for a good computer voice (only Premium/Enhanced ones count, see scripts/voice.gd): 'india' = en-IN voice names to try first, 'prefer' = other English voices next, pitch 0..2, rate 0.1..10, 'tts': false = always chirps. Every line has a line_id = <conversation>_<n> (see voice/README.md). tools = the Diary's tool pages. memories = the 8 Yaadein in pickup order; doodle = the little paper drawing (dinner, smile, school, book, chai, kite, drawing, stars).",
 
 	"speakers": {
 		"Ira": "#2f7f74",
@@ -8,9 +8,9 @@
 	},
 
 	"voices": {
-		"Ira": { "babble": "ira", "babble_pitch": 1.0, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "any_india": false, "prefer": ["Samantha", "Karen", "Moira", "Tessa"], "pitch": 1.08, "rate": 0.95 },
-		"Champion Ira": { "babble": "ira", "babble_pitch": 0.88, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "any_india": false, "prefer": ["Karen", "Moira", "Samantha", "Tessa"], "pitch": 0.92, "rate": 0.9 },
-		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "india": ["Rishi", "Aman", "Isha", "Veena"], "any_india": true, "prefer": ["Flo", "Junior", "Kathy"], "pitch": 1.75, "rate": 1.2 }
+		"Ira": { "babble": "ira", "babble_pitch": 1.0, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "prefer": ["Zoe", "Ava", "Allison", "Susan", "Serena", "Kate", "Stephanie"], "pitch": 1.1, "rate": 0.92 },
+		"Champion Ira": { "babble": "ira", "babble_pitch": 0.88, "india": ["Veena", "Isha", "Tara", "Kajal", "Lekha", "Sangeeta"], "prefer": ["Zoe", "Ava", "Allison", "Susan", "Serena", "Kate", "Stephanie"], "pitch": 0.97, "rate": 0.9 },
+		"Chhotu": { "babble": "chhotu", "babble_pitch": 1.0, "tts": false }
 	},
 
 	"conversations": {

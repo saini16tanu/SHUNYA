@@ -170,7 +170,7 @@ func _on_yaad_collected(yaad: Yaad) -> void:
 	_ira.celebrate()
 	if not yaad.has_meta("dropped"):  # a picked-up-again Yaad does not repeat its memory
 		var memory: Dictionary = DialogueData.memory(int(_memory_of.get(yaad_name, 0)), MEMORIES)
-		_hud.show_memory(str(memory["text"]), str(memory["doodle"]))
+		_hud.show_memory(str(memory["text"]), str(memory["doodle"]), 3.2, str(memory["id"]))
 	_update_task()
 	if _found.size() >= _total:
 		_hud.show_hint(DialogueData.hint("champion_top"))

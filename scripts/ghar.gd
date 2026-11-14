@@ -165,7 +165,7 @@ func _on_yaad_collected(yaad: Yaad) -> void:
 	_hud.set_task(Hud.yaadein_task(_yaadein_collected, _yaadein_total))
 	_ira.celebrate()
 	var memory: Dictionary = DialogueData.memory(_yaadein_collected - 1)
-	_hud.show_memory(str(memory["text"]), str(memory["doodle"]))
+	_hud.show_memory(str(memory["text"]), str(memory["doodle"]), 3.2, str(memory["id"]))
 	if yaad == _shelf_yaad:
 		_shelf_yaad_taken = true
 		_hud.show_hint(DialogueData.hint("aayam_back") if DimensionManager.is_flat() else "")

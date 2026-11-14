@@ -8,3 +8,4 @@
 *.exe
 *.pck
 .DS_Store
+__pycache__/

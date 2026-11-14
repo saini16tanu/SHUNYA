@@ -49,7 +49,7 @@ static func yaadein_task(collected: int, total: int) -> String:
 
 
 ## A quick paper drawing of the memory pops up for a few seconds; Ira says the line.
-func show_memory(text: String, doodle: String, seconds: float = 3.2) -> void:
+func show_memory(text: String, doodle: String, seconds: float = 3.2, line_id: String = "") -> void:
 	_memory_text.text = text
 	_memory_doodle.doodle = doodle
 	_memory.visible = true
@@ -65,7 +65,7 @@ func show_memory(text: String, doodle: String, seconds: float = 3.2) -> void:
 	_memory_tween.chain().tween_interval(seconds)
 	_memory_tween.chain().tween_property(_memory, "modulate:a", 0.0, 0.5)
 	_memory_tween.chain().tween_callback(_memory.hide)
-	Voice.say("Ira", text)
+	Voice.say("Ira", text, line_id)
 
 
 func memory_text() -> String:

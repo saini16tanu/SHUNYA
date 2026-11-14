@@ -1,14 +1,14 @@
 class_name SoundSystem
 extends Node
-## Autoload "Sound": sound effects, music, the little gibberish voices, and the sound settings.
+## Autoload "Sound": sound effects, music, the little chirp voices, and the sound settings.
 ##
 ## All sounds are made by tools/make_audio.py (no downloads). Effects play on the "SFX" bus from a
-## small pool of players; voices ("babble" syllables, one per word) on the "Voice" bus; music on
+## small pool of players; voices (soft chirps, one per word; recorded lines play from autoload Voice) on the "Voice" bus; music on
 ## the "Music" bus, cross-fading when a new track starts - so it fades smoothly from one scene into
 ## the next (this node lives across scene changes).
 ##
 ## Settings (master, music, effects and voice volume, Ira's and Chhotu's voice pitch, voice style
-## spoken / gibberish / off, mute) are saved to user://settings.cfg on every change and loaded at start. The
+## spoken / chirps / off, mute) are saved to user://settings.cfg on every change and loaded at start. The
 ## speaker button (autoload TopBar) or M mutes and unmutes, everywhere, even in menus.
 
 signal settings_changed
@@ -31,9 +31,9 @@ const PURPLE: Color = Color(0.54, 0.31, 0.85)
 var master_volume: float = 1.0  ## 0..1, everything
 var music_volume: float = 0.7  ## 0..1
 var sfx_volume: float = 0.9  ## 0..1
-var voice_volume: float = 0.8  ## 0..1: the gibberish voices and "read lines aloud"
-## How characters talk: "spoken" (text-to-speech, Indian-English voices when installed),
-## "gibberish" (cute synthesized syllables) or "off".
+var voice_volume: float = 0.8  ## 0..1: chirps, recorded lines and computer voices
+## How characters talk: "spoken" (recorded lines, else a Premium/Enhanced voice, else chirps),
+## "chirps" (cute synthesized chirps) or "off". See autoload Voice.
 var voice_style: String = "spoken"
 var muted: bool = false
 var voice_pitch: Dictionary = {"Ira": 1.0, "Chhotu": 1.0}  ## 0.6..1.6, per character
@@ -108,7 +108,7 @@ func play_step() -> void:
 	play("step_%d" % randi_range(1, 3), randf_range(0.9, 1.12), -6.0)
 
 
-## One gibberish syllable for `word`, in voice `babble` ("chhotu" or "ira"). The vowel comes from
+## One soft chirp for `word`, in voice `babble` ("chhotu" or "ira"). The vowel comes from
 ## the word and the pitch wobbles with it, so the same word always "sounds" the same.
 ## Returns the sound name played ("" if none).
 func play_syllable(babble: String, word: String, pitch: float = 1.0) -> String:
@@ -185,7 +185,7 @@ func set_voice_volume(value: float) -> void:
 	_apply()
 
 
-const VOICE_STYLES: Array[String] = ["spoken", "gibberish", "off"]
+const VOICE_STYLES: Array[String] = ["spoken", "chirps", "off"]
 
 
 func set_voice_style(style: String) -> void:
@@ -218,6 +218,8 @@ func load_settings() -> void:
 		sfx_volume = float(config.get_value("audio", "sfx", sfx_volume))
 		voice_volume = float(config.get_value("audio", "voice_volume", voice_volume))
 		voice_style = str(config.get_value("audio", "voice_style", voice_style))
+		if voice_style == "gibberish":  # the old name
+			voice_style = "chirps"
 		if not voice_style in VOICE_STYLES:
 			voice_style = "spoken"
 		muted = bool(config.get_value("audio", "muted", muted))

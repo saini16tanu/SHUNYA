@@ -20,16 +20,19 @@ static func data() -> Dictionary:
 	return _cache
 
 
-## The lines of one conversation, each {"speaker": String, "text": String}.
+## The lines of one conversation, each {"id": String, "speaker": String, "text": String}. The id
+## ("<conversation>_<n>", n from 1) names the recorded voice file (voice/README.md).
 static func conversation(id: String) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	var all: Dictionary = data().get("conversations", {})
 	if not all.has(id):
 		push_error("DialogueData: no conversation '%s'" % id)
 		return lines
+	var n: int = 0
 	for line: Variant in all[id]:
 		if line is Dictionary:
-			lines.append({"speaker": str(line.get("speaker", "")), "text": str(line.get("text", ""))})
+			n += 1
+			lines.append({"id": "%s_%d" % [id, n], "speaker": str(line.get("speaker", "")), "text": str(line.get("text", ""))})
 	return lines
 
 
@@ -59,16 +62,18 @@ static func voice_settings(speaker: String) -> Dictionary:
 	return settings if settings is Dictionary else {}
 
 
-## The memory for the n-th Yaad picked up: {"text": String, "doodle": String}. `list` is
+## The memory for the n-th Yaad picked up: {"id": String, "text": String, "doodle": String}. `list` is
 ## "memories" (Chapter 1) or "memories_chamak" (Chapter 2).
 static func memory(index: int, list: String = "memories") -> Dictionary:
 	var all: Array = data().get(list, [])
 	if all.is_empty():
-		return {"text": "", "doodle": ""}
-	var item: Variant = all[clampi(index, 0, all.size() - 1)]
+		return {"id": "", "text": "", "doodle": ""}
+	var at: int = clampi(index, 0, all.size() - 1)
+	var item: Variant = all[at]
+	var line_id: String = "%s_%d" % [list, at + 1]
 	if not item is Dictionary:
-		return {"text": str(item), "doodle": ""}
-	return {"text": str(item.get("text", "")), "doodle": str(item.get("doodle", ""))}
+		return {"id": line_id, "text": str(item), "doodle": ""}
+	return {"id": line_id, "text": str(item.get("text", "")), "doodle": str(item.get("doodle", ""))}
 
 
 static func memory_count(list: String = "memories") -> int:

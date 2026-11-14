@@ -63,6 +63,7 @@ godot --path . -e                                           # open the editor
 godot --headless --path . --quit-after 300                  # headless smoke run: must print no errors
 godot --headless --path . res://tests/test_runner.tscn      # tests; exit code = number of failures
 python3 tools/make_audio.py                                 # remake all sounds + music (then --import)
+python3 tools/make_voice_list.py                            # remake voice/README.md (all line_ids)
 ```
 
 Dev helpers (autoload `DevTools`, any scene; the window must stay in front, macOS throttles
@@ -115,8 +116,13 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
 
 - All words live in `data/dialogue.json`: conversations, memories, hints, voices, tools. Every
   line under 12 words, at most 3 lines per conversation (a test checks).
-- Characters babble: one synthesized syllable per word (Chhotu high, Ira softer). Settings >
-  "Read lines aloud" switches to macOS text-to-speech (off by default).
+- Voices (autoload `Voice`, Settings > Voice style Spoken / Chirps / Off, + "Voice test"). Spoken =
+  per line: (1) a recorded file `voice/<ira|chhotu|champion_ira>/<line_id>.wav`, (2) only a
+  "(Premium)"/"(Enhanced)" English computer voice (Ira: en-IN female first, else Zoe/Ava...),
+  (3) else cute chirps, one soft synthesized chirp per word. Compact voices (Samantha, Rishi,
+  Karen, ...) are BANNED. Chhotu always chirps unless recorded. The voice list is re-read at every
+  start. line_id = `<conversation>_<n>`; how to record + every line_id: `voice/README.md`
+  (`python3 tools/make_voice_list.py` remakes it after dialogue changes; a test checks it).
 - Every line heard, the task and the tools learned go to autoload `Story`; TAB opens the Diary.
 - Keys: X / right mouse = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~7.3 m; a
   normal jump is ~4.2 m, the gap is 5.5 m), C = Aayam Chakra (locked until Chhotu teaches it

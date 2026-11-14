@@ -3,9 +3,9 @@ extends CanvasLayer
 ## Paper dialogue box at the bottom of the screen: speaker name + text that types out letter by
 ## letter. ENTER (action "advance") or the NEXT button first finishes the line, then goes to the
 ## next one; BACKSPACE or BACK shows the line before again. "line 2/3" shows where you are.
-## While a line types, each word makes one little gibberish syllable in the speaker's voice
-## (Chhotu high and bubbly, Ira softer). With Settings > "Read lines aloud", text-to-speech reads
-## the line instead. Every line shown is written into the Diary (autoload Story).
+## Each line is voiced by autoload Voice: a recorded file, a good (Premium/Enhanced) computer
+## voice, or else one soft chirp per word as the text types (Chhotu high and squeaky, Ira warmer).
+## The text is always shown (subtitles). Every line shown is written into the Diary (Story).
 ##
 ##     dialogue_box.start(DialogueData.conversation("opening_wish"))
 ##     await dialogue_box.finished
@@ -23,7 +23,7 @@ var index: int = -1
 var _shown: float = 0.0  ## letters typed so far (fractional, grows with time)
 var _waited: float = 0.0
 var _time: float = 0.0
-var _spoken: bool = false  ## this line is being read aloud by TTS (so no babble)
+var _spoken: String = ""  ## "recorded" / "voice" while this line is spoken (then no chirps)
 var _babble: String = ""
 var _babble_pitch: float = 1.0
 var syllables_played: int = 0  ## babble syllables for the current line (tests read it)
@@ -90,11 +90,11 @@ func stop() -> void:
 	_close()
 
 
-## "voice" when the current line is spoken by TTS, "babble" when it babbles word by word, "off".
+## "recorded" / "voice" when the current line is spoken, "chirps" when it chirps word by word, "off".
 func voice_mode() -> String:
-	if _spoken:
-		return "voice"
-	return "babble" if Voice.babbles() else "off"
+	if not _spoken.is_empty():
+		return _spoken
+	return "chirps" if Voice.babbles() and not Sound.muted else "off"
 
 
 func _next_line() -> void:
@@ -117,7 +117,7 @@ func _show_line(typed: bool) -> void:
 	_babble = Voice.babble_of(_name.text)
 	_babble_pitch = Voice.babble_pitch(_name.text)
 	syllables_played = 0
-	_spoken = Voice.speak(_name.text, _text.text)
+	_spoken = Voice.speak(_name.text, _text.text, str(line.get("id", "")))
 	if index > _furthest:
 		_furthest = index
 		Story.hear(_name.text, _text.text)
@@ -129,9 +129,9 @@ func _show_line(typed: bool) -> void:
 
 func _close() -> void:
 	_panel.visible = false
-	if _spoken:
+	if not _spoken.is_empty():
 		Voice.stop()
-	_spoken = false
+	_spoken = ""
 	finished.emit()
 
 
@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 		_babble_words(before)
 		if _text.visible_characters >= _text.text.length():
 			_text.visible_characters = -1  # -1 = all letters
-	elif auto_advance_seconds > 0.0 and not (_spoken and Voice.is_speaking()):
+	elif auto_advance_seconds > 0.0 and not (not _spoken.is_empty() and Voice.is_speaking()):
 		_waited += delta
 		if _waited >= auto_advance_seconds:
 			_next_line()
@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 
 ## Babble: when the typing reaches the first letter of a word, that word "says" one syllable.
 func _babble_words(before: int) -> void:
-	if _spoken or not Voice.babbles():
+	if not _spoken.is_empty() or not Voice.babbles():
 		return
 	var text: String = _text.text
 	for i: int in range(maxi(before, 0), mini(_text.visible_characters, text.length())):

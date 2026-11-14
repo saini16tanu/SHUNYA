@@ -39,7 +39,7 @@ func _run() -> void:
 	await _test_dialogue_advances()
 	await _test_dialogue_data()
 	await _test_sounds_load()
-	await _test_tts_fallback()
+	await _test_voices()
 	await _test_settings_save_load()
 	await _test_mute_button()
 	await _test_visible_ui()
@@ -296,34 +296,84 @@ func _test_sounds_load() -> void:
 	check(Sound.current_music() == "outside", "music can start")
 
 
-func _test_tts_fallback() -> void:
-	print("- voice styles: Spoken by default (falls back to gibberish without TTS), Gibberish, Off")
+func _test_voices() -> void:
+	print("- voices: recorded files first, then only Premium/Enhanced voices, else cute chirps")
 	var fresh: SoundSystem = SoundSystem.new()
-	check(fresh.voice_style == "spoken", "spoken lines are on by default")
+	check(fresh.voice_style == "spoken", "Spoken is the default style")
 	fresh.free()
+	var ira_settings: Dictionary = DialogueData.voice_settings("Ira")
+	var compact: Array[Dictionary] = [
+		{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US"},
+		{"id": "com.apple.voice.compact.en-IN.Rishi", "name": "Rishi", "language": "en-IN"},
+		{"id": "com.apple.voice.compact.en-AU.Karen", "name": "Karen", "language": "en-AU"},
+		{"id": "com.apple.eloquence.en-US.Flo", "name": "Flo", "language": "en-US"},
+		{"id": "com.apple.voice.enhanced.en-US.Samantha", "name": "Samantha (Enhanced)", "language": "en-US"},
+	]
+	check(VoiceSystem.choose_voice(compact, ira_settings).is_empty(), "only compact/banned voices (Samantha, Rishi, Karen...): Ira chirps")
+	var with_zoe: Array[Dictionary] = compact.duplicate()
+	with_zoe.append({"id": "com.apple.voice.premium.en-US.Zoe", "name": "Zoe (Premium)", "language": "en-US"})
+	check(str(VoiceSystem.choose_voice(with_zoe, ira_settings).get("name", "")) == "Zoe (Premium)", "Zoe (Premium) installed: Ira uses it")
+	var with_isha: Array[Dictionary] = with_zoe.duplicate()
+	with_isha.append({"id": "com.apple.voice.enhanced.en-IN.Isha", "name": "Isha (Enhanced)", "language": "en-IN"})
+	check(str(VoiceSystem.choose_voice(with_isha, ira_settings).get("name", "")) == "Isha (Enhanced)", "an en-IN Enhanced female voice comes first")
+	check(VoiceSystem.choose_voice(with_isha, DialogueData.voice_settings("Chhotu")).is_empty(), "Chhotu never uses a computer voice")
+	for voice: Dictionary in compact:
+		check(not VoiceSystem.is_good_voice(voice), "%s is never used" % voice["name"])
 	var saved: String = Sound.voice_style
+	var was_muted: bool = Sound.muted
+	Sound.muted = false
 	Sound.voice_style = "spoken"
 	Voice.force_unavailable = true
-	check(not Voice.is_enabled() and Voice.babbles(), "no TTS on this machine: spoken falls back to gibberish")
-	check(not Voice.speak("Chhotu", "Hello didi!"), "speak() says it did not speak")
+	check(Voice.mode_for("Ira", "opening_wish_1") == "chirps" and Voice.speak("Ira", "Hi") == "", "no good voice, no recording: chirps")
+	check(Voice.needs_voice_tip(), "Settings shows how to get a better voice")
+	var lines: Array[Dictionary] = [{"id": "test_line_1", "speaker": "Chhotu", "text": "Bounce bounce bounce, didi!"}]
 	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
 	add_child(box)
-	var lines: Array[Dictionary] = [{"speaker": "Chhotu", "text": "Bounce bounce bounce, didi!"}]
 	box.start(lines)
-	check(box.voice_mode() == "babble", "the line babbles instead")
+	check(box.voice_mode() == "chirps", "the line chirps")
 	await _frames(40)
-	check(box.syllables_played == 4, "one syllable per word (%d of 4)" % box.syllables_played)
-	check(Sound.play_syllable("chhotu", "didi") == "voice_chhotu_i", "Chhotu's 'didi' uses his 'i' syllable")
-	check(Sound.play_syllable("ira", "Chalo") == "voice_ira_a", "Ira's 'Chalo' uses her 'a' syllable")
+	check(box.syllables_played == 4, "one chirp per word (%d of 4)" % box.syllables_played)
+	check(Sound.play_syllable("chhotu", "didi") == "voice_chhotu_i", "Chhotu's 'didi' uses his 'i' chirp")
+	# a recorded file overrides everything
+	var real_root: String = Voice.recorded_root
+	Voice.recorded_root = "user://test_voice/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test_voice/chhotu"))
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	var silence: PackedByteArray = PackedByteArray()
+	silence.resize(22050)
+	wav.data = silence
+	wav.save_to_wav("user://test_voice/chhotu/test_line_1.wav")
+	check(Voice.recorded("Chhotu", "test_line_1") != null, "a recorded line is found by its line_id")
+	box.start(lines)
+	check(box.voice_mode() == "recorded", "the recorded file plays instead of chirps or a computer voice")
+	await _frames(40)
+	check(box.syllables_played == 0, "...and no chirps over it")
+	Sound.voice_style = "chirps"
+	check(Voice.mode_for("Chhotu", "test_line_1") == "chirps", "style Chirps: always chirps")
 	Sound.voice_style = "off"
 	box.start(lines)
 	await _frames(40)
-	check(box.voice_mode() == "off" and box.syllables_played == 0, "voice style Off: silent text")
-	Sound.voice_style = "gibberish"
+	check(box.voice_mode() == "off" and box.syllables_played == 0, "style Off: silent subtitles")
+	Sound.voice_style = "spoken"
+	check(Voice.test_voice() == "chirps", "Voice test button plays a sample line")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_voice/chhotu/test_line_1.wav"))
+	Voice.recorded_root = real_root
 	Voice.force_unavailable = false
-	check(not Voice.is_enabled() and Voice.babbles(), "voice style Gibberish never uses TTS")
+	Voice.stop()
 	box.queue_free()
 	Sound.voice_style = saved
+	Sound.muted = was_muted
+	# every line has a line_id, and voice/README.md lists them all
+	check(str(DialogueData.conversation("opening_wish")[0]["id"]) == "opening_wish_1", "line ids are <conversation>_<n>")
+	var readme: String = FileAccess.get_file_as_string("res://voice/README.md")
+	var missing: Array[String] = []
+	for id: String in DialogueData.conversation_ids():
+		for line: Dictionary in DialogueData.conversation(id):
+			if not readme.contains("`%s`" % line["id"]):
+				missing.append(str(line["id"]))
+	check(missing.is_empty(), "voice/README.md lists every line_id (missing: %s)" % ", ".join(missing))
 	await _settle()
 
 
@@ -334,7 +384,7 @@ func _test_settings_save_load() -> void:
 	Sound.set_music_volume(0.25)
 	Sound.set_sfx_volume(0.35)
 	Sound.set_voice_volume(0.45)
-	Sound.set_voice_style("gibberish")
+	Sound.set_voice_style("chirps")
 	check(FileAccess.file_exists(Sound.settings_path), "a change writes the file at once")
 	Sound.music_volume = 1.0
 	Sound.sfx_volume = 1.0
@@ -342,7 +392,7 @@ func _test_settings_save_load() -> void:
 	Sound.voice_style = "spoken"
 	Sound.load_settings()
 	check(is_equal_approx(Sound.music_volume, 0.25) and is_equal_approx(Sound.sfx_volume, 0.35), "music and effects come back")
-	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.voice_style == "gibberish", "voice volume and voice style come back")
+	check(is_equal_approx(Sound.voice_volume, 0.45) and Sound.voice_style == "chirps", "voice volume and voice style come back")
 	var bus: int = AudioServer.get_bus_index("Music")
 	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bus)), 0.25), "...and are applied to the Music bus")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))

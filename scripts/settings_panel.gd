@@ -14,6 +14,8 @@ var _values: Dictionary = {}  ## name -> Label showing the value
 var _rows: VBoxContainer
 var _style: OptionButton
 var _tip: Label
+var _test: Button
+var _voice_info: Label
 var _mute: CheckButton
 
 
@@ -69,14 +71,23 @@ func _ready() -> void:
 	style_label.add_theme_font_size_override("font_size", 19)
 	_style = OptionButton.new()
 	_style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for item: String in ["Spoken", "Gibberish", "Off"]:
+	for item: String in ["Spoken", "Chirps", "Off"]:
 		_style.add_item(item)
-	_style.item_selected.connect(func(i: int) -> void: Sound.set_voice_style(SoundSystem.VOICE_STYLES[i]))
+	_style.item_selected.connect(func(i: int) -> void:
+		Sound.set_voice_style(SoundSystem.VOICE_STYLES[i])
+		_read_settings())
+	_test = Button.new()
+	_test.text = "Voice test"
+	_test.pressed.connect(func() -> void: Voice.test_voice())
 	style_row.add_child(style_label)
 	style_row.add_child(_style)
+	style_row.add_child(_test)
 	_rows.add_child(style_row)
+	_voice_info = Label.new()
+	_voice_info.add_theme_font_size_override("font_size", 16)
+	_rows.add_child(_voice_info)
 	_tip = Label.new()
-	_tip.text = "Tip: for an Indian accent, download an English (India) voice in macOS Settings > Accessibility > Spoken Content > System voice > Manage Voices."
+	_tip.text = "Tip: for a real voice, open macOS System Settings > Accessibility > Spoken Content > System voice > Manage Voices > English and download \"Zoe (Premium)\". Restart the game: Ira will use it. Or record her lines: voice/README.md."
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip.custom_minimum_size = Vector2(480, 0)
 	_tip.add_theme_color_override("font_color", PURPLE)
@@ -97,6 +108,7 @@ func _ready() -> void:
 
 
 func open() -> void:
+	Voice.refresh()  # a voice installed while the game runs shows up here
 	_read_settings()
 	if visible:
 		return
@@ -175,5 +187,14 @@ func _read_settings() -> void:
 		(_sliders[key] as HSlider).set_value_no_signal(now[key])
 		(_values[key] as Label).text = _value_text(float(now[key]), key.ends_with("pitch"))
 	_style.select(maxi(SoundSystem.VOICE_STYLES.find(Sound.voice_style), 0))
-	_tip.visible = Voice.needs_india_voice_tip() and Sound.voice_style == "spoken"
+	_tip.visible = Voice.needs_voice_tip()
+	_voice_info.text = voice_info()
+
+
+## One line about who speaks how, e.g. "Ira: Zoe (Premium) - Chhotu: chirps".
+func voice_info() -> String:
+	if Sound.voice_style == "off":
+		return "Voices off: subtitles only."
+	var ira: String = Voice.voice_name("Ira") if Sound.voice_style == "spoken" and Voice.has_good_voice("Ira") else "cute chirps"
+	return "Ira: %s  -  Chhotu: cute chirps (recorded lines play first)" % ira
 	_mute.set_pressed_no_signal(Sound.muted)

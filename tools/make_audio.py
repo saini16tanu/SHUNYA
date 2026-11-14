@@ -342,13 +342,37 @@ def syllable(f0, vowel, seconds, glide, breath):
     return lowpass(shaped, 5000)
 
 
+CHIRP_SHAPES = {  # pitch contour per vowel: (start, middle, end) as multiples of the base pitch
+    "a": (1.0, 1.25, 1.05), "e": (0.95, 1.1, 1.3), "i": (1.15, 1.35, 1.45), "o": (1.2, 1.05, 0.9), "u": (0.95, 0.85, 1.1),
+}
+
+
+def chirp(f0, vowel, seconds, wobble, warmth):
+    """One cute, soft chirp: a pure sine (plus a little 2nd harmonic for `warmth`) that glides along
+    the vowel's contour, with a tiny vibrato (`wobble`), a soft attack and a round tail. No buzz,
+    no harsh edges: easy on the ears even when many play in a row."""
+    a, b, c = CHIRP_SHAPES[vowel]
+    out, p = [], 0.0
+    total = n(seconds)
+    for i in range(total):
+        t = i / total
+        shape = a + (b - a) * (t / 0.5) if t < 0.5 else b + (c - b) * ((t - 0.5) / 0.5)
+        f = f0 * shape * (1.0 + wobble * math.sin(TAU * 28.0 * i / SR))
+        p += TAU * f / SR
+        x = math.sin(p) + warmth * math.sin(2.0 * p) + 0.08 * math.sin(3.0 * p)
+        attack = min(t * total / SR / 0.012, 1.0)
+        tail = math.sin(math.pi * min(t, 1.0)) ** 0.6
+        out.append(x * attack * tail)
+    return lowpass(out, 3800)
+
+
 def make_babble():
-    """Per-character syllable banks. Chhotu: high, quick, bubbly (pitch hops up). Ira: softer, lower."""
-    print("babble:")
+    """Per-character chirp banks. Chhotu: high, quick squeaks with a wobble. Ira: lower, warmer."""
+    print("chirps:")
     out = os.path.join(ROOT, "sfx")
-    for who, f0, seconds, glide, breath in [("chhotu", 560.0, 0.085, 0.35, 0.02), ("ira", 270.0, 0.11, -0.12, 0.05)]:
+    for who, f0, seconds, wobble, warmth in [("chhotu", 880.0, 0.075, 0.03, 0.12), ("ira", 520.0, 0.1, 0.012, 0.3)]:
         for vowel in "aeiou":
-            write(os.path.join(out, "voice_%s_%s.wav" % (who, vowel)), syllable(f0, vowel, seconds, glide, breath), peak=0.6)
+            write(os.path.join(out, "voice_%s_%s.wav" % (who, vowel)), chirp(f0, vowel, seconds, wobble, warmth), peak=0.45)
 
 
 # ---- music -------------------------------------------------------------------------------------
