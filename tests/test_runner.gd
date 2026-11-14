@@ -75,6 +75,7 @@ func _run() -> void:
 		_test_poster_walk,
 		_test_blob_drop,
 		_test_chapter2_finish,
+		_test_playthrough,
 	]
 	var only: String = ""  # godot --headless --path . res://tests/test_runner.tscn -- --only=ledge,reach
 	for arg: String in OS.get_cmdline_user_args():
@@ -1670,6 +1671,368 @@ func check(condition: bool, what: String) -> void:
 	else:
 		_failures += 1
 		print("    FAIL  ", what)
+
+
+func _test_playthrough() -> void:
+	print("- PLAYTHROUGH: room -> 3 Patang Nagar quests -> finale -> tunnel -> Chamak Nagar, with the real mechanics")
+	SaveGame.new_game()
+	Story.reset()
+	DimensionManager.reset()
+	# ---- Ira's room ----
+	var room: Node3D = ROOM_SCENE.instantiate() as Node3D
+	var room_loaded: Array[String] = []
+	room.set("change_scene", func(path: String) -> void: room_loaded.append(path))
+	add_child(room)
+	await _settle()
+	room.call("skip_opening")
+	var ira: Ira = room.get_node("Ira") as Ira
+	ira.set_physics_process(false)
+	await _settle()
+	await _go(ira, Vector3(0.9, 0, 2.6))
+	check(ira.try_teleport() and ira.global_position.z < 0.0, "room: Tez-Keeda across the torn floor")
+	await _go(ira, Vector3(-2.0, 0, -1.9))
+	await _run_jump(ira, Vector3(-3.8, 0, -1.9), func(i: Ira) -> bool: return i.global_position.x < -2.5)
+	await _frames(3)
+	check(ira.global_position.y > 0.45 and (room.get_node("Mirror") as Mirror).is_portal_open(), "room: jumped on the bed, the mirror opens")
+	await _go(ira, Vector3(1.4, 0, -3.7), 400)
+	await _frames(5)
+	check(room_loaded == ["res://scenes/levels/ghar.tscn"], "room: walking into the mirror goes to Patang Nagar %s" % [room_loaded])
+	room.queue_free()
+	await _settle()
+	# ---- Patang Nagar ----
+	var level: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+	var loaded: Array[String] = []
+	level.set("change_scene", func(path: String) -> void: loaded.append(path))
+	add_child(level)
+	await _settle()
+	level.call("skip_intro")
+	ira = level.get_node("Ira") as Ira
+	ira.set_physics_process(false)
+	var rig: CameraRig = level.get_node("CameraRig") as CameraRig
+	rig.yaw = 0.0
+	await _settle()
+	if not await _play_kettle(level, ira):
+		await _free_level(level)
+		return
+	if not await _play_lamps(level, ira, rig):
+		await _free_level(level)
+		return
+	if not await _play_kites(level, ira, rig):
+		await _free_level(level)
+		return
+	if not await _play_finale(level, ira, rig, loaded):
+		await _free_level(level)
+		return
+	await _free_level(level)
+	# ---- the tunnel, then Chamak Nagar ----
+	var ride: Node3D = TUNNEL_SCENE.instantiate() as Node3D
+	var ride_loaded: Array[String] = []
+	ride.set("change_scene", func(path: String) -> void: ride_loaded.append(path))
+	add_child(ride)
+	await _frames(5)
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	ride._unhandled_input(key)
+	for i: int in 300:
+		await get_tree().process_frame
+		if not ride_loaded.is_empty():
+			break
+	check(ride_loaded == ["res://scenes/levels/chamak_nagar.tscn"], "tunnel ride -> Chamak Nagar")
+	ride.queue_free()
+	await _settle()
+	var chamak: Node3D = await _chamak()
+	check(chamak.get("phase") == 1 and chamak.has_node("Ira"), "Chamak Nagar starts: playthrough complete")
+	chamak.queue_free()
+	await _settle()
+	SaveGame.new_game()
+	Story.reset()
+
+
+func _quiet(level: Node3D) -> void:
+	(level.get_node("DialogueBox") as DialogueBox).stop()
+
+
+func _play_kettle(level: Node3D, ira: Ira) -> bool:
+	await _go(ira, Vector3(-6.0, 0, 4.0))
+	_quiet(level)
+	await _walk_into_wall(ira, Vector3(-14, 0, 4))
+	_quiet(level)
+	ira.tick_timers(1.1)
+	check(ira.try_teleport() and ira.global_position.x < -9.2, "quest 1: zip through the alley's paper wall")
+	await _go(ira, Vector3(-19.6, 0, 4.0))
+	await _go(ira, Vector3(-21.3, 0, -1.6))
+	_quiet(level)
+	for k: int in 2:
+		await _walk_into_wall(ira, Vector3(-40, 0, -1.6))
+		ira.tick_timers(1.1)
+		ira.try_teleport()
+	check(ira.global_position.x < -29.0, "quest 1: through lane 1's two paper walls (x = %.1f)" % ira.global_position.x)
+	await _go(ira, Vector3(-29.6, 0, -1.8))
+	_quiet(level)
+	check(level.call("try_interact") and level.call("carried") is ChaiKettle, "quest 1: T picks up the kettle")
+	for k: int in 2:
+		await _walk_into_wall(ira, Vector3(-10, 0, -1.6))
+		ira.tick_timers(1.1)
+		ira.try_teleport()
+	check(ira.global_position.x > -23.4, "quest 1: back through the paper walls, kettle and all")
+	await _go(ira, Vector3(-19.6, 0, 4.0))
+	await _walk_into_wall(ira, Vector3(0, 0, 4))
+	ira.tick_timers(1.1)
+	ira.try_teleport()
+	await _go(ira, Vector3(-4.5, 0, 1.3))
+	_quiet(level)
+	level.call("try_interact")
+	var ok: bool = level.call("quests_done") == 1
+	check(ok, "quest 1 done: the kettle is back at the chai stall")
+	_quiet(level)
+	return ok
+
+
+func _play_lamps(level: Node3D, ira: Ira, rig: CameraRig) -> bool:
+	await _go(ira, Vector3(6.3, 0, -1.5))
+	_quiet(level)
+	rig.yaw = 0.0
+	check(level.call("try_toggle_dimension"), "quest 2: C at the north edge folds flat")
+	await _run_jump(ira, Vector3(10.5, 0, -1.5), func(i: Ira) -> bool: return i.global_position.x > 6.4)
+	check(ira.is_on_floor() and ira.global_position.x > 8.6, "quest 2: in 2D the far roof is right there (x = %.1f)" % ira.global_position.x)
+	level.call("try_toggle_dimension")
+	await _frames(3)
+	check(ira.global_position.z < -11.0 and ira.global_position.y > -0.2, "quest 2: unfolding puts her on the far roof (z = %.1f)" % ira.global_position.z)
+	await _go(ira, Vector3(11.0, 0, -12.0))
+	_quiet(level)
+	level.call("try_interact")
+	check(level.call("lamps_lit") == 1, "quest 2: lamp 1 lit")
+	_quiet(level)
+	await _go(ira, Vector3(9.0, 0, -14.4))
+	rig.yaw = PI / 2.0  # turn the camera a quarter turn
+	await _frames(2)
+	check(level.call("try_toggle_dimension"), "quest 2: camera turned, C again")
+	await _run_jump(ira, Vector3(9.0, 0, -16.5), func(i: Ira) -> bool: return i.global_position.z < -14.6)
+	check(ira.is_on_floor() and absf(ira.global_position.y - 1.2) < 0.1, "quest 2: the roofs line up the other way: on roof 2 (y = %.2f)" % ira.global_position.y)
+	await _go(ira, Vector3(9.0, 0, -19.0))
+	_quiet(level)
+	check(ira.ladder_here() != null, "quest 2: in front of the ink ladder")
+	for i: int in 200:
+		ira.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
+		await get_tree().physics_frame
+		if ira.global_position.y > 4.5:
+			break
+	await _go(ira, Vector3(9.0, 0, -20.8))
+	check(ira.is_on_floor() and absf(ira.global_position.y - 4.4) < 0.1, "quest 2: W climbed the ink ladder onto roof 3 (y = %.2f)" % ira.global_position.y)
+	level.call("try_toggle_dimension")
+	await _frames(3)
+	await _go(ira, Vector3(7.2, 0, -20.3))
+	_quiet(level)
+	level.call("try_interact")
+	check(level.call("lamps_lit") == 2, "quest 2: lamp 2 lit")
+	_quiet(level)
+	check(level.call("try_toggle_dimension"), "quest 2: C again on roof 3")
+	await _run_jump(ira, Vector3(7.2, 0, -23.0), func(i: Ira) -> bool: return i.global_position.z < -21.3)
+	await _climb_if_hanging(ira)
+	check(absf(ira.global_position.y - 6.2) < 0.15, "quest 2: up onto the ink crate (real in 2D) (y = %.2f)" % ira.global_position.y)
+	await _run_jump(ira, Vector3(7.2, 0, -25.0), func(i: Ira) -> bool: return i.global_position.z < -22.9)
+	await _climb_if_hanging(ira)
+	check(absf(ira.global_position.y - 8.0) < 0.15, "quest 2: from the crate onto roof 4 (y = %.2f)" % ira.global_position.y)
+	level.call("try_toggle_dimension")
+	await _frames(3)
+	await _go(ira, Vector3(3.2, 0, -25.0))
+	_quiet(level)
+	level.call("try_interact")
+	var ok: bool = level.call("quests_done") == 2
+	check(ok, "quest 2 done: all three lamps lit")
+	_quiet(level)
+	rig.yaw = 0.0
+	return ok
+
+
+func _play_kites(level: Node3D, ira: Ira, rig: CameraRig) -> bool:
+	rig.yaw = -PI / 2.0  # look east, over the gap
+	await _go(ira, Vector3(6.6, 0, 4.0))
+	_quiet(level)
+	var blob: VismritiBlob = level.get_node("Kites/BridgeBlob") as VismritiBlob
+	Engine.time_scale = 4.0
+	for i: int in 3000:
+		await get_tree().process_frame
+		if absf(blob.global_position.x - 14.0) < 0.4:
+			break
+	Engine.time_scale = 1.0
+	check(level.call("try_squash") and blob.is_squashed(), "quest 3: F squashes the blob over the gap into a plank")
+	var hops: Array[float] = [6.75, blob.global_position.x + 4.0]
+	await _run_hops(ira, Vector3(23.5, 0, 4.0), hops)
+	await _frames(3)
+	check(ira.is_on_floor() and ira.global_position.x > 21.0 and ira.global_position.y > -0.2, "quest 3: ran across the plank to the kite roof (x = %.1f)" % ira.global_position.x)
+	_quiet(level)
+	check(level.get("portals_unlocked"), "quest 3: Surang-Keeda joins")
+	await _go(ira, Vector3(24.2, 0, 2.0))
+	_quiet(level)
+	check(level.call("try_interact") and level.call("carried") is PaperCrate, "quest 3: T picks up a crate")
+	var portals: SurangPortals = level.get_node("SurangPortals") as SurangPortals
+	var panel_crate: Node3D = level.get_node("Kites/PanelCrate") as Node3D
+	var panel_pen: Node3D = level.get_node("Kites/PanelPen") as Node3D
+	check(portals.place(0, panel_crate.global_position + Vector3(0, 0, 5), Vector3.FORWARD), "quest 3: Q puts portal A on the purple panel by the crates")
+	check(portals.place(1, panel_pen.global_position + Vector3(-5, 0, 0), Vector3.RIGHT), "quest 3: E puts portal B on the panel high inside the pen")
+	await _go(ira, Vector3(25.5, 0, 1.4))
+	await _go(ira, Vector3(25.5, 0, 0.6))
+	level.call("try_interact")
+	var switch: PressureSwitch = level.get_node("Kites/Switch") as PressureSwitch
+	for i: int in 240:
+		await get_tree().physics_frame
+		if switch.is_pressed():
+			break
+	var kite1: TangledKite = level.get_node("Kites/Kite1") as TangledKite
+	check(switch.is_pressed() and kite1.is_low, "quest 3: the crate went through the portals onto the switch: kite 1 comes down")
+	await _go(ira, Vector3(26.0, 0, 5.0))
+	await _go(ira, Vector3(30.6, 0, 5.0))
+	_quiet(level)
+	level.call("try_interact")
+	check(level.call("kites_freed") == 1, "quest 3: T frees kite 1")
+	var panel_blob: Node3D = level.get_node("Kites/PanelBlob") as Node3D
+	var panel_tank: Node3D = level.get_node("Kites/PanelTank") as Node3D
+	portals.place(0, panel_blob.global_position + Vector3(5, 0, 0), Vector3.LEFT)
+	portals.place(1, panel_tank.global_position + Vector3(-5, 0, 0), Vector3.RIGHT)
+	await _go(ira, Vector3(25.0, 0, 8.6))
+	var blob2: VismritiBlob = level.get_node("Kites/Blob2") as VismritiBlob
+	Engine.time_scale = 6.0
+	for i: int in 3000:
+		await get_tree().process_frame
+		if blob2.is_gone():
+			break
+	Engine.time_scale = 1.0
+	check(blob2.is_gone(), "quest 3: the blob walked into portal A, fell out of B into the water tank")
+	_quiet(level)
+	await _go(ira, Vector3(29.6, 0, 8.0))
+	_quiet(level)
+	level.call("try_interact")
+	var ok: bool = level.call("quests_done") == 3
+	check(ok, "quest 3 done: both kites free")
+	_quiet(level)
+	return ok
+
+
+func _play_finale(level: Node3D, ira: Ira, rig: CameraRig, loaded: Array[String]) -> bool:
+	rig.yaw = 0.0
+	await _go(ira, Vector3(26.7, 0, 4.0))
+	await _go(ira, Vector3(26.7, 0, -1.6))
+	await _go(ira, Vector3(26.7, 0, -12.6), 800)
+	await _go(ira, Vector3(28.5, 0, -16.0))
+	await _frames(3)
+	_quiet(level)
+	check(level.call("in_seam_zone"), "finale: over the thread bridge to the tall roof")
+	check(level.call("try_seam"), "finale: R - the other world, where the bridge is whole")
+	await _settle()
+	await _go(ira, Vector3(28.5, 0, -30.6), 800)
+	check(ira.global_position.z < -29.0 and ira.global_position.y > -0.2, "finale: across the bridge (z = %.1f)" % ira.global_position.z)
+	check(level.call("try_seam"), "finale: R - back, where the gate is open")
+	await _settle()
+	await _go(ira, Vector3(28.5, 0, -37.7), 600)
+	await _frames(6)
+	var done: bool = level.call("is_chapter_complete")
+	check(done, "finale: through the gate into the Gehra-Keeda: Chapter 1 complete")
+	Engine.time_scale = 4.0
+	for i: int in 600:
+		await get_tree().process_frame
+		if not loaded.is_empty():
+			break
+	Engine.time_scale = 1.0
+	check(loaded == ["res://scenes/levels/tunnel.tscn"], "finale: on to the tunnel ride %s" % [loaded])
+	return done
+
+
+## Ira walks (real movement) to `to` (in 2D: along the side view only). True when she got there.
+func _go(ira: Ira, to: Vector3, max_frames: int = 600) -> bool:
+	for i: int in max_frames:
+		var gap: Vector3 = to - ira.global_position
+		gap.y = 0.0
+		var dist: float = gap.length()
+		if DimensionManager.is_flat():
+			dist = absf(gap.dot(_right_of(ira)))
+		if dist < 0.15:
+			await _stop(ira)
+			return true
+		var input: Vector2 = _input_toward(ira, to) * (1.0 if dist > 0.8 else 0.45)
+		ira.move_with_input(input, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	return false
+
+
+## Runs toward `to` and jumps once `jump_now` says so; returns after landing.
+func _run_jump(ira: Ira, to: Vector3, jump_now: Callable, long: bool = false) -> void:
+	var jumped: bool = false
+	for i: int in 240:
+		var jump: bool = not jumped and ira.is_on_floor() and bool(jump_now.call(ira))
+		ira.move_with_input(_input_toward(ira, to), jump, 1.0 / 60.0, long)
+		jumped = jumped or jump
+		await get_tree().physics_frame
+		if ira.is_hanging():
+			return
+		if jumped and i > 8 and ira.is_on_floor():
+			break
+	await _go(ira, to, 120)
+
+
+## Runs toward `to`, jumping every time she passes the next x in `hops`.
+func _run_hops(ira: Ira, to: Vector3, hops: Array[float]) -> void:
+	var next: int = 0
+	for i: int in 400:
+		var jump: bool = next < hops.size() and ira.is_on_floor() and ira.global_position.x > hops[next]
+		if jump:
+			next += 1
+		ira.move_with_input(_input_toward(ira, to), jump, 1.0 / 60.0)
+		await get_tree().physics_frame
+		if next >= hops.size() and ira.is_on_floor() and ira.global_position.x > to.x - 1.0:
+			break
+
+
+func _climb_if_hanging(ira: Ira) -> void:
+	for i: int in 30:
+		if ira.is_hanging():
+			break
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+	if ira.is_hanging():
+		ira.move_with_input(Vector2.ZERO, true, 1.0 / 60.0)  # SPACE: climb
+	for i: int in 40:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+
+
+## Walks toward `toward` until she bumps into something (a wall) and stops.
+func _walk_into_wall(ira: Ira, toward: Vector3) -> void:
+	var still: int = 0
+	for i: int in 300:
+		var before: Vector3 = ira.global_position
+		ira.move_with_input(_input_toward(ira, toward), false, 1.0 / 60.0)
+		await get_tree().physics_frame
+		still = still + 1 if ira.global_position.distance_to(before) < 0.004 else 0
+		if still >= 4:
+			break
+	await _stop(ira)
+
+
+func _stop(ira: Ira) -> void:
+	for i: int in 12:
+		ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		await get_tree().physics_frame
+
+
+func _right_of(ira: Ira) -> Vector3:
+	var yaw: float = ira.view_yaw()
+	return Vector3(cos(yaw), 0.0, -sin(yaw))
+
+
+## The WASD input that walks Ira toward `to`, seen from the camera.
+func _input_toward(ira: Ira, to: Vector3) -> Vector2:
+	var d: Vector3 = to - ira.global_position
+	d.y = 0.0
+	if d.length() < 0.001:
+		return Vector2.ZERO
+	d = d.normalized()
+	var yaw: float = ira.view_yaw()
+	var input: Vector2 = Vector2(d.dot(Vector3(cos(yaw), 0.0, -sin(yaw))), d.dot(Vector3(-sin(yaw), 0.0, -cos(yaw))))
+	if DimensionManager.is_flat():
+		input = Vector2(signf(input.x) if absf(input.x) > 0.05 else 0.0, 0.0)
+	return input.normalized() if input.length() > 1.0 else input
 
 
 func _new_world() -> Node3D:

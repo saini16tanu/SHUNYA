@@ -157,6 +157,9 @@ is always a safe spot first. `--quest=N` (dev) / `start_at(N)` (tests) start wit
 - Every goal must be completable with the tools the player has right then: `tests/reachability.gd`
   (`Reachability`) checks jump / long jump / grab / teleport / 2D / poster arcs against the level's
   box colliders. Add every new collectible or goal to `_test_reachability`.
+- `_test_playthrough` plays the whole game with the real mechanics (walk, jump, grab, Tez-Keeda,
+  C with a turned camera, ink ladder/crate, F plank, Q/E portals with a crate and a blob, R seam):
+  room -> 3 quests -> finale -> tunnel -> Chamak Nagar. Keep it passing after any level change.
 - 2D is "flat paper": blocks from `DimensionSystem.FLAT_FRONT` in front of Ira's plane to
   `FLAT_BEHIND` behind it are solid for her (and that is all the 2D camera shows).
 
