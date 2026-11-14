@@ -532,7 +532,7 @@ func _test_mute_button() -> void:
 
 
 func _test_diary() -> void:
-	print("- Yaadon ki Diary (TAB) lists every line heard, the controls, task and tools")
+	print("- Yaadon ki Diary (TAB): task + next step, tools, max 8 hints, controls; no conversation log")
 	Story.reset()
 	var box: DialogueBox = DIALOGUE_SCENE.instantiate() as DialogueBox
 	add_child(box)
@@ -543,19 +543,26 @@ func _test_diary() -> void:
 	box.start(lines)
 	for i: int in 4:
 		box.advance()
-	check(Story.heard.size() == 2, "both lines were written down (%d)" % Story.heard.size())
 	Story.learn("keede")
-	Story.set_task("TASK: Find your 8 Yaadein (3/8)")
+	Story.set_task("TASK: Return the kettle to the chai stall")
+	for k: int in 12:
+		Story.note_hint("Hint number %d" % k)
+	Story.note_hint("{X} or right mouse: Tez-Keeda")
 	var tab: InputEventAction = InputEventAction.new()
 	tab.action = "diary"
 	tab.pressed = true
 	Diary._unhandled_input(tab)
 	check(Diary.is_open() and get_tree().paused, "TAB opens the Diary and pauses")
-	var heard_page: String = Diary.page_text(DiaryBook.PAGE_BAATEIN)
-	check(heard_page.contains("Hello didi, I'm Chhotu!") and heard_page.contains("from my mirror?"), "page 1 lists the lines")
-	check(Diary.page_text(DiaryBook.PAGE_CONTROLS).contains("Tez-Keeda teleport"), "page 2 lists the controls")
+	var everything: String = Diary.all_text()
+	check(not everything.contains("Hello didi") and not everything.contains("from my mirror"), "no conversation log in the Diary")
+	check(not "heard" in Story, "Story keeps no log of lines")
 	var task_page: String = Diary.page_text(DiaryBook.PAGE_TASK)
-	check(task_page.contains("(3/8)") and task_page.contains("WHERE") and task_page.contains("later"), "page 3: task, Keede learned, Kaal-Ghadi for later")
+	check(task_page.contains("Return the kettle") and task_page.contains("[X] or right mouse"), "Task page: current task + next-step hint")
+	var tools_page: String = Diary.page_text(DiaryBook.PAGE_TOOLS)
+	check(tools_page.contains("Tez-Keeda") and tools_page.split("\n").size() == 1 and not tools_page.contains("Kaal"), "Tools page: one line per tool learned")
+	var hints_page: String = Diary.page_text(DiaryBook.PAGE_HINTS)
+	check(hints_page.split("\n").size() == 8 and hints_page.contains("Tez-Keeda") and not hints_page.contains("number 4"), "Hints page: at most 8, newest kept")
+	check(Diary.page_text(DiaryBook.PAGE_CONTROLS).contains("Tez-Keeda teleport"), "Controls page lists the keys")
 	Diary._unhandled_input(tab)
 	check(not Diary.is_open() and not get_tree().paused, "TAB again closes it and unpauses")
 	box.queue_free()

@@ -5,7 +5,7 @@ extends CanvasLayer
 ## next one; BACKSPACE or BACK shows the line before again. "line 2/3" shows where you are.
 ## Each line is voiced by autoload Voice: a recorded file, a good (Premium/Enhanced) computer
 ## voice, or else one soft chirp per word as the text types (Chhotu high and squeaky, Ira warmer).
-## The text is always shown (subtitles). Every line shown is written into the Diary (Story).
+## The text is always shown (subtitles).
 ##
 ##     dialogue_box.start(DialogueData.conversation("opening_wish"))
 ##     await dialogue_box.finished
@@ -27,7 +27,7 @@ var _spoken: String = ""  ## "recorded" / "voice" while this line is spoken (the
 var _babble: String = ""
 var _babble_pitch: float = 1.0
 var syllables_played: int = 0  ## babble syllables for the current line (tests read it)
-var _furthest: int = -1  ## the furthest line shown so far (only new lines go into the Diary)
+var _furthest: int = -1  ## the furthest line shown so far (line_started fires once per line)
 
 @onready var _panel: Control = $Panel
 @onready var _name: Label = $Panel/Margin/Rows/Name
@@ -120,7 +120,6 @@ func _show_line(typed: bool) -> void:
 	_spoken = Voice.speak(_name.text, _text.text, str(line.get("id", "")))
 	if index > _furthest:
 		_furthest = index
-		Story.hear(_name.text, _text.text)
 		line_started.emit(index)
 	_count.text = "line %d/%d" % [index + 1, lines.size()]
 	_back.disabled = index == 0

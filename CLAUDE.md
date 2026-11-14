@@ -123,7 +123,8 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
   Karen, ...) are BANNED. Chhotu always chirps unless recorded. The voice list is re-read at every
   start. line_id = `<conversation>_<n>`; how to record + every line_id: `voice/README.md`
   (`python3 tools/make_voice_list.py` remakes it after dialogue changes; a test checks it).
-- Every line heard, the task and the tools learned go to autoload `Story`; TAB opens the Diary.
+- Diary (TAB, autoload `Story`): no conversation log; only Current task + next-step hint, Tools
+  learned (one line each), Important hints (max 8, from HUD hints), Controls.
 - Keys: X / right mouse = Tez-Keeda, hold SHIFT while running + SPACE = long jump (~7.3 m; a
   normal jump is ~4.2 m, the gap is 5.5 m), C = Aayam Chakra (locked until Chhotu teaches it
   outside), mouse look (captured during play; ESC or any menu frees it) + arrow keys = camera

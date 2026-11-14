@@ -1,22 +1,25 @@
 class_name DiaryBook
 extends CanvasLayer
-## Autoload "Diary": "Yaadon ki Diary", a paper notebook to read things again (TAB, or the
-## pause menu's Diary button). Three tabs:
-##   Baatein        - every dialogue line heard so far (from autoload Story)
-##   Controls       - every key (from GameInput)
-##   Task and Tools - the current task, and each tool learned with a one-line explanation
+## Autoload "Diary": "Yaadon ki Diary", a short paper notebook (TAB, or the book button / pause
+## menu). No conversation log - only what helps to play. Four pages:
+##   Task     - the current task, and a short hint for the next step
+##   Tools    - each tool learned, one line each
+##   Hints    - important hints (at most 8 short lines, newest last)
+##   Controls - every key (from GameInput)
 ## It pauses the game while open (unless something else already paused it).
 
-const PAGE_BAATEIN: int = 0
-const PAGE_CONTROLS: int = 1
-const PAGE_TASK: int = 2
+const PAGE_TASK: int = 0
+const PAGE_TOOLS: int = 1
+const PAGE_HINTS: int = 2
+const PAGE_CONTROLS: int = 3
 
 var _paused_by_me: bool = false
 
 @onready var _tabs: TabContainer = $Root/Center/Notebook/Rows/Tabs
-@onready var _baatein: RichTextLabel = $Root/Center/Notebook/Rows/Tabs/Baatein
+@onready var _task: RichTextLabel = $Root/Center/Notebook/Rows/Tabs/Task
+@onready var _tools: RichTextLabel = $Root/Center/Notebook/Rows/Tabs/Tools
+@onready var _hints: RichTextLabel = $Root/Center/Notebook/Rows/Tabs/Hints
 @onready var _keys: GridContainer = $Root/Center/Notebook/Rows/Tabs/Controls/Keys
-@onready var _task: RichTextLabel = $"Root/Center/Notebook/Rows/Tabs/Task and Tools"
 
 
 func _ready() -> void:
@@ -68,33 +71,47 @@ func current_page() -> int:
 
 ## Plain text of a page (tests read it).
 func page_text(page: int) -> String:
-	if page == PAGE_BAATEIN:
-		return _baatein.get_parsed_text()
-	if page == PAGE_TASK:
-		return _task.get_parsed_text()
+	match page:
+		PAGE_TASK:
+			return _task.get_parsed_text()
+		PAGE_TOOLS:
+			return _tools.get_parsed_text()
+		PAGE_HINTS:
+			return _hints.get_parsed_text()
 	var cells: Array[String] = []
 	for label: Node in _keys.get_children():
 		cells.append((label as Label).text)
 	return " ".join(cells)
 
 
+## Every page's text together (tests: no conversation log anywhere).
+func all_text() -> String:
+	var pages: Array[String] = []
+	for page: int in _tabs.get_tab_count():
+		pages.append(page_text(page))
+	return "\n".join(pages)
+
+
 func refresh() -> void:
-	var lines: Array[String] = []
-	for line: Dictionary in Story.heard:
-		var speaker: String = str(line["speaker"])
-		lines.append("[b][color=#%s]%s:[/color][/b] %s" % [DialogueData.speaker_color(speaker).to_html(false), speaker, _escape(str(line["text"]))])
-	if lines.is_empty():
-		lines.append("[i]Nothing yet. Every line you hear is written here.[/i]")
-	_baatein.text = "\n".join(lines)
 	var task: String = Story.task if not Story.task.is_empty() else "Explore, and listen to Chhotu."
-	var parts: Array[String] = ["[b]%s[/b]" % _escape(task), "", "[b]Tools[/b]"]
-	for tool_id: String in StoryState.ALL_TOOLS:
-		var info: Dictionary = DialogueData.tool_info(tool_id)
-		if Story.knows(tool_id):
-			parts.append("[color=#8a4fd8][b]%s[/b][/color] (%s) - %s" % [info["name"], info["axis"], _escape(str(info["text"]))])
-		else:
-			parts.append("[color=#9a93a3]%s (%s) - %s[/color]" % [info["name"], info["axis"], _escape(str(info["locked"]))])
+	var parts: Array[String] = ["[b]Current task[/b]", _escape(task)]
+	if not Story.next.is_empty():
+		parts.append_array(["", "[b]Next step[/b]", "[color=#8a4fd8]%s[/color]" % _escape(Story.next)])
 	_task.text = "\n".join(parts)
+	var tools: Array[String] = []
+	for tool_id: String in StoryState.ALL_TOOLS:
+		if Story.knows(tool_id):
+			var info: Dictionary = DialogueData.tool_info(tool_id)
+			tools.append("[color=#8a4fd8][b]%s[/b][/color] - %s" % [info["name"], _escape(str(info["text"]))])
+	if tools.is_empty():
+		tools.append("[i]No tools yet. Chhotu will teach you.[/i]")
+	_tools.text = "\n".join(tools)
+	var hints: Array[String] = []
+	for hint: String in Story.hints:
+		hints.append("- " + _escape(hint))
+	if hints.is_empty():
+		hints.append("[i]Hints you see will be kept here.[/i]")
+	_hints.text = "\n".join(hints)
 
 
 func _unhandled_input(event: InputEvent) -> void:

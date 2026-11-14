@@ -1,24 +1,39 @@
 class_name StoryState
 extends Node
-## Autoload "Story": what the player has seen so far in this playthrough, for the Diary (TAB).
-##   heard   - every dialogue line shown, in order ({"speaker", "text"})
-##   tools   - tools learned: "keede" (Tez-Keeda), "aayam" (Aayam Chakra); "kaal" comes later
-##   task    - the current goal line, e.g. "TASK: Find your 8 Yaadein (3/8)"
+## Autoload "Story": what the Diary (TAB) shows. No conversation log: only what helps to play.
+##   task    - the current goal line, e.g. "TASK: Return the kettle to the chai stall"
+##   next    - a short hint for the next step (the latest hint shown on screen)
+##   hints   - important hints, newest last, at most MAX_HINTS, no repeats
+##   tools   - tools learned: "keede" (Tez-Keeda), "aayam" (Aayam Chakra), ...
 
 signal changed
 
 const ALL_TOOLS: Array[String] = ["keede", "aayam", "poster", "kaal"]
+const MAX_HINTS: int = 8
 
-var heard: Array[Dictionary] = []
 var tools: Array[String] = []
 var task: String = ""
+var next: String = ""
+var hints: Array[String] = []
 
 
-func hear(speaker: String, text: String) -> void:
-	if not heard.is_empty() and heard[-1]["speaker"] == speaker and heard[-1]["text"] == text:
-		return  # the same line again (e.g. shown twice in a row): keep one
-	heard.append({"speaker": speaker, "text": text})
+## A hint was shown on screen ("{X} or right mouse: Tez-Keeda"): it becomes the next-step hint
+## and goes into the important hints (keys written as [X]).
+func note_hint(text: String) -> void:
+	var plain: String = plain_hint(text)
+	if plain.is_empty() or plain == next:
+		return
+	next = plain
+	hints.erase(plain)
+	hints.append(plain)
+	while hints.size() > MAX_HINTS:
+		hints.pop_front()
 	changed.emit()
+
+
+## "{W}{A}{S}{D}: walk" -> "[W][A][S][D]: walk"
+static func plain_hint(text: String) -> String:
+	return text.replace("{", "[").replace("}", "]").strip_edges()
 
 
 func learn(tool: String) -> void:
@@ -41,7 +56,8 @@ func set_task(text: String) -> void:
 
 ## A fresh start (new game from the title screen; tests).
 func reset() -> void:
-	heard.clear()
 	tools.clear()
+	hints.clear()
 	task = ""
+	next = ""
 	changed.emit()

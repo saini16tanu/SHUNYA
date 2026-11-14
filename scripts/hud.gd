@@ -76,6 +76,7 @@ func memory_text() -> String:
 ## keyboard keys.
 func show_hint(text: String) -> void:
 	_hint_raw = text
+	Story.note_hint(text)
 	_hint.visible = not text.is_empty()
 	for child: Node in _hint_row.get_children():
 		child.queue_free()

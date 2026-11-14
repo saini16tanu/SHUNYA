@@ -108,30 +108,37 @@ theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_on")
 theme_override_styles/panel = SubResource("StyleBoxFlat_page")
 current_tab = 0
 
-[node name="Baatein" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
+[node name="Task" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
 bbcode_enabled = true
-scroll_following = true
 theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
-theme_override_font_sizes/normal_font_size = 18
-theme_override_font_sizes/bold_font_size = 18
+theme_override_font_sizes/normal_font_size = 19
+theme_override_font_sizes/bold_font_size = 21
 metadata/_tab_index = 0
+
+[node name="Tools" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
+visible = false
+bbcode_enabled = true
+theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/normal_font_size = 19
+theme_override_font_sizes/bold_font_size = 21
+metadata/_tab_index = 1
+
+[node name="Hints" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
+visible = false
+bbcode_enabled = true
+theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
+theme_override_font_sizes/normal_font_size = 19
+theme_override_font_sizes/bold_font_size = 21
+metadata/_tab_index = 2
 
 [node name="Controls" type="ScrollContainer" parent="Root/Center/Notebook/Rows/Tabs"]
 visible = false
-metadata/_tab_index = 1
+metadata/_tab_index = 3
 
 [node name="Keys" type="GridContainer" parent="Root/Center/Notebook/Rows/Tabs/Controls"]
 theme_override_constants/h_separation = 28
 theme_override_constants/v_separation = 2
 columns = 2
-
-[node name="Task and Tools" type="RichTextLabel" parent="Root/Center/Notebook/Rows/Tabs"]
-visible = false
-bbcode_enabled = true
-theme_override_colors/default_color = Color(0.294, 0.247, 0.333, 1)
-theme_override_font_sizes/normal_font_size = 18
-theme_override_font_sizes/bold_font_size = 20
-metadata/_tab_index = 2
 
 [node name="Footer" type="Label" parent="Root/Center/Notebook/Rows"]
 theme_override_colors/font_color = Color(0.54, 0.31, 0.85, 1)
