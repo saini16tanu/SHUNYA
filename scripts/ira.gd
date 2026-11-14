@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## take their input as arguments, so the tests can call them without a keyboard.
 ##
 ## Keys: X (or right mouse) = Tez-Keeda; hold SHIFT while running + SPACE = long jump.
+## Ledge grab: jumping up against a block whose top edge is within reach of her hands, she grabs
+## the edge and hangs; SPACE or W (or pushing on toward it) climbs up, S lets go. Works in 2D too.
 ## Jumps are forgiving: coyote time (a jump still works just after running off an edge) and a jump
 ## buffer (SPACE pressed just before landing jumps on landing). A landing shadow (dark disc with a
 ## purple ring) shows where she will come down. Falling off the world puts her back on the last
@@ -32,6 +34,11 @@ const SHADOW_MATERIAL: Material = preload("res://art/landing_shadow.tres")
 const POSTER_EXIT_OUT: float = 1.6  ## popping out of a poster puts her this far in front of it
 const SAFE_SECONDS_AFTER_HIT: float = 1.4
 const STEP_EVERY: float = 0.6  ## metres between footsteps
+const LEDGE_MIN: float = 0.45  ## a ledge top at least this far above her feet can be grabbed...
+const LEDGE_REACH: float = 1.35  ## ...and at most this far (her hands, just above her head)
+const LEDGE_PROBE: float = 0.45  ## how far ahead she feels for the ledge
+const LEDGE_CLIMB_SECONDS: float = 0.28
+const LEDGE_AUTO_CLIMB: float = 0.15  ## pushing on toward the wall this long climbs too
 
 @export var camera_rig: CameraRig  ## gives "forward" for movement; empty in tests (= looking along -Z)
 @export var speed: float = 5.0
@@ -73,6 +80,13 @@ var _shadow: MeshInstance3D
 var _poster: Poster
 var _mask_outside_poster: int = 1
 var _invulnerable_left: float = 0.0
+var _hanging: bool = false
+var _climbing: bool = false
+var _climb_from: Vector3 = Vector3.ZERO
+var _climb_to: Vector3 = Vector3.ZERO
+var _climb_t: float = 0.0
+var _hang_push: float = 0.0
+var _ledge_cooldown: float = 0.0
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _flattener: Node3D = $Flattener
@@ -209,6 +223,10 @@ func wish_direction(input: Vector2) -> Vector3:
 ## `long_jump` = SHIFT is held: a jump while running becomes a long jump.
 ## Returns "jump", "long" or "" (what kind of jump started this step).
 func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool = false) -> String:
+	_ledge_cooldown = maxf(_ledge_cooldown - delta, 0.0)
+	if _hanging or _climbing:
+		_hang_step(input, jump, delta)
+		return ""
 	var wish: Vector3 = wish_direction(input)
 	var target: Vector3 = wish * speed
 	var started: String = ""
@@ -236,6 +254,8 @@ func move_with_input(input: Vector2, jump: bool, delta: float, long_jump: bool =
 		velocity -= _depth_axis * velocity.dot(_depth_axis)  # no speed along the locked axis
 	move_and_slide()
 	_hold_depth()
+	if not is_on_floor() and velocity.y < 2.5 and _ledge_cooldown <= 0.0:
+		try_ledge_grab()
 	var on_floor: bool = is_on_floor()
 	if on_floor and not _was_on_floor and started.is_empty():
 		var landed_from_long: bool = _long_jumping
@@ -357,6 +377,109 @@ func landing_shadow() -> MeshInstance3D:
 	return _shadow
 
 
+# ---- ledge grab -----------------------------------------------------------------------------
+
+func is_hanging() -> bool:
+	return _hanging
+
+
+func is_climbing() -> bool:
+	return _climbing
+
+
+## In the air against a block: if its top edge is within reach (LEDGE_MIN..LEDGE_REACH above her
+## feet) and there is room to stand on it, she grabs the edge and hangs. True when she grabbed.
+func try_ledge_grab() -> bool:
+	if _hanging or _climbing or not is_inside_tree():
+		return false
+	var ahead: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
+	if ahead.length_squared() < 0.5:
+		return false
+	var here: Vector3 = global_position
+	if _free_at(here + ahead * 0.15):
+		return false  # nothing in front of her
+	var top: Vector3 = ledge_top(here, ahead)
+	if top == Vector3.INF:
+		return false
+	_hanging = true
+	_hang_push = 0.0
+	_climb_to = top
+	velocity = Vector3.ZERO
+	_long_jumping = false
+	Sound.play("land", 1.4, -8.0)
+	if _look != null:
+		_look.set_hanging(true)
+	return true
+
+
+## Where she would stand after climbing the ledge in front of `from` (looking along `ahead`), or
+## Vector3.INF when there is no ledge in reach or no room up there.
+func ledge_top(from: Vector3, ahead: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var high: Vector3 = from + ahead * LEDGE_PROBE + Vector3.UP * (LEDGE_REACH + 0.05)
+	query.transform = Transform3D(_shape.basis, high + _shape.position)
+	if not space.intersect_shape(query, 1).is_empty():
+		return Vector3.INF  # no room on top (a wall too tall, or a ceiling)
+	query.motion = Vector3.DOWN * (LEDGE_REACH + 0.05 - LEDGE_MIN)
+	var fractions: PackedFloat32Array = space.cast_motion(query)
+	if fractions.is_empty() or fractions[0] >= 1.0:
+		return Vector3.INF  # nothing to stand on up there: too high a wall, or no wall
+	var stand: Vector3 = high + query.motion * fractions[0] + Vector3.UP * 0.02
+	query.motion = Vector3.ZERO
+	query.transform = Transform3D(_shape.basis, from + Vector3.UP * (stand.y - from.y + 0.02) + _shape.position)
+	if not space.intersect_shape(query, 1).is_empty():
+		return Vector3.INF  # no room to pull herself straight up
+	return stand
+
+
+func _free_at(feet: Vector3) -> bool:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	query.transform = Transform3D(_shape.basis, feet + Vector3.UP * FLOOR_LIFT + _shape.position)
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Hanging: SPACE or W climbs (or pushing toward the wall a moment), S lets go. Climbing: up, then over.
+func _hang_step(input: Vector2, jump: bool, delta: float) -> void:
+	velocity = Vector3.ZERO
+	if _climbing:
+		_climb_t = minf(_climb_t + delta / LEDGE_CLIMB_SECONDS, 1.0)
+		var up: float = smoothstep(0.0, 0.6, _climb_t)
+		var over: float = smoothstep(0.4, 1.0, _climb_t)
+		var at: Vector3 = _climb_from.lerp(_climb_to, over)
+		at.y = lerpf(_climb_from.y, _climb_to.y, up)
+		global_position = at
+		_hold_depth()
+		if _climb_t >= 1.0:
+			_climbing = false
+			_was_on_floor = true
+			_safe_timer = SAFE_EVERY
+			if _look != null:
+				_look.set_hanging(false)
+				_look.on_land(0.4)
+		return
+	var toward: float = wish_direction(input).dot(Vector3(facing.x, 0.0, facing.z).normalized())
+	_hang_push = _hang_push + delta if toward > 0.5 else 0.0
+	if jump or input.y > 0.5 or _hang_push >= LEDGE_AUTO_CLIMB:
+		_hanging = false
+		_climbing = true
+		_climb_t = 0.0
+		_climb_from = global_position
+		_hold_depth()
+		Sound.play("jump", 1.2, -6.0)
+	elif input.y < -0.5:
+		_hanging = false
+		_ledge_cooldown = 0.4
+		if _look != null:
+			_look.set_hanging(false)
+
+
 # ---- Tez-Keeda (teleport) ---------------------------------------------------------------------
 
 func is_teleport_ready() -> bool:
@@ -381,7 +504,7 @@ func teleport_ready_ratio() -> float:
 ## Teleports up to teleport_distance along `facing`. Returns false (and spends no cooldown) when
 ## teleport is still locked, the cooldown is running or a wall is right in front of her.
 func try_teleport() -> bool:
-	if not is_teleport_ready():
+	if not is_teleport_ready() or _hanging or _climbing:
 		return false
 	var from: Vector3 = global_position
 	var to: Vector3 = teleport_target(from, facing, teleport_distance)

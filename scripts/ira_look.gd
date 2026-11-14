@@ -46,6 +46,7 @@ const PALETTES: Dictionary = {
 var speed: float = 0.0
 var on_floor: bool = true
 var vertical_speed: float = 0.0
+var hanging: bool = false  ## arms up, holding a ledge
 
 var _time: float = 0.0
 var _run_phase: float = 0.0
@@ -110,6 +111,10 @@ func happy() -> void:
 	_bounce_speed += Vector2(3.0, 2.0)
 
 
+func set_hanging(on: bool) -> void:
+	hanging = on
+
+
 func is_happy() -> bool:
 	return _happy_left > 0.0
 
@@ -161,10 +166,14 @@ func _process(delta: float) -> void:
 		var p: float = 1.0 - _happy_left / HAPPY_SECONDS
 		raise = sin(p * PI)
 		_body.position.y += 0.14 * sin(minf(p * 2.0, 1.0) * PI)
+	if hanging:  # both hands up on the ledge, legs together
+		raise = 1.0
+		_leg_l.rotation.x = 0.1
+		_leg_r.rotation.x = -0.1
 	_arm_l.rotation.z = lerpf(_arm_l.rotation.z, -arm_lift - 2.3 * raise, 1.0 - exp(-delta * 14.0))
 	_arm_r.rotation.z = lerpf(_arm_r.rotation.z, arm_lift + 2.3 * raise, 1.0 - exp(-delta * 14.0))
 	for eye: Node3D in _eyes:
-		eye.scale.y = lerpf(eye.scale.y, 0.25 if raise > 0.3 else _blink(), 1.0 - exp(-delta * 20.0))
+		eye.scale.y = lerpf(eye.scale.y, 0.25 if raise > 0.3 and not hanging else _blink(), 1.0 - exp(-delta * 20.0))
 	_smile.scale = Vector3.ONE * (1.0 + 0.5 * raise)
 	var look: float = 0.0
 	if _idle_time > IDLE_LOOK_AFTER:

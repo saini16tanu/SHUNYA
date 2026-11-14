@@ -30,41 +30,53 @@ func _run() -> void:
 	var real_save: String = SaveGame.save_path  # ...and progress to a scratch save, never the real one
 	SaveGame.save_path = "user://test_run_save.cfg"
 	SaveGame.new_game()
-	await _test_teleport_stops_before_wall()
-	await _test_teleport_cooldown()
-	await _test_dimension_switch()
-	await _test_camera_spring_arm()
-	await _test_mouse_look()
-	await _test_chhotu_spread()
-	await _test_fps_toggle()
-	await _test_dialogue_advances()
-	await _test_dialogue_data()
-	await _test_sounds_load()
-	await _test_voices()
-	await _test_settings_save_load()
-	await _test_mute_button()
-	await _test_visible_ui()
-	await _test_diary()
-	await _test_pause_menu()
-	await _test_teleport_on_x_only()
-	await _test_jump_forgiveness()
-	await _test_level_gap()
-	await _test_world_dressing()
-	await _test_fall_respawn()
-	await _test_ink_identity()
-	await _test_teleport_lock()
-	await _test_long_jump()
-	await _test_flat_paper_2d()
-	await _test_chhotu_turns_round()
-	await _test_room_opening()
-	await _test_room_tutorial()
-	await _test_portal_loads_outdoor()
-	await _test_outdoor_task()
-	await _test_save_progress()
-	await _test_tunnel_ride()
-	await _test_poster_walk()
-	await _test_blob_drop()
-	await _test_chapter2_finish()
+	var tests: Array[Callable] = [
+		_test_teleport_stops_before_wall,
+		_test_teleport_cooldown,
+		_test_dimension_switch,
+		_test_camera_spring_arm,
+		_test_mouse_look,
+		_test_chhotu_spread,
+		_test_fps_toggle,
+		_test_dialogue_advances,
+		_test_dialogue_data,
+		_test_sounds_load,
+		_test_voices,
+		_test_settings_save_load,
+		_test_mute_button,
+		_test_visible_ui,
+		_test_diary,
+		_test_pause_menu,
+		_test_teleport_on_x_only,
+		_test_jump_forgiveness,
+		_test_level_gap,
+		_test_world_dressing,
+		_test_fall_respawn,
+		_test_ink_identity,
+		_test_teleport_lock,
+		_test_long_jump,
+		_test_flat_paper_2d,
+		_test_ledge_grab,
+		_test_reachability,
+		_test_chhotu_turns_round,
+		_test_room_opening,
+		_test_room_tutorial,
+		_test_portal_loads_outdoor,
+		_test_outdoor_task,
+		_test_save_progress,
+		_test_tunnel_ride,
+		_test_poster_walk,
+		_test_blob_drop,
+		_test_chapter2_finish,
+	]
+	var only: String = ""  # godot --headless --path . res://tests/test_runner.tscn -- --only=ledge,reach
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+	for test: Callable in tests:
+		if not only.is_empty() and not Array(only.split(",")).any(func(part: String) -> bool: return test.get_method().contains(part)):
+			continue
+		await test.call()
 	print("%d checks, %d failed" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.settings_path))
@@ -847,6 +859,128 @@ func _test_long_jump() -> void:
 	check(distances[0] < 4.6, "a normal jump goes about 4 m (%.2f)" % distances[0])
 	check(distances[1] > 5.8, "a long jump goes much further (%.2f)" % distances[1])
 	check(heights[1] < heights[0], "...and flatter (%.2f m high vs %.2f)" % [heights[1], heights[0]])
+
+
+func _test_ledge_grab() -> void:
+	print("- ledge grab: jump at a block too high to jump onto, grab the edge, SPACE / W climbs up")
+	for climb_key: String in ["space", "w"]:
+		var world: Node3D = _new_world()
+		_add_block(world, Vector3(10, 1, 20), Vector3(0, -0.5, 0))
+		_add_block(world, Vector3(4, 2.3, 2), Vector3(0, 1.15, -3))  # top at 2.3: too high for a jump (1.6)
+		var ira: Ira = _add_ira(world, Vector3(0, 0, -1.6))
+		await _settle()
+		ira.move_with_input(Vector2(0, 1), true, 1.0 / 60.0)
+		var grabbed: bool = false
+		for i: int in 90:
+			await get_tree().physics_frame
+			ira.move_with_input(Vector2(0, 1) if i < 12 else Vector2.ZERO, false, 1.0 / 60.0)
+			if ira.is_hanging():
+				grabbed = true
+				break
+		check(grabbed, "jumping at a 2.3 m block: she grabs the edge (%s)" % climb_key)
+		var hang_y: float = ira.global_position.y
+		for i: int in 20:
+			await get_tree().physics_frame
+			ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		check(ira.is_hanging() and absf(ira.global_position.y - hang_y) < 0.01, "...and hangs there, not falling")
+		check(not ira.try_teleport(), "no teleport while hanging")
+		ira.move_with_input(Vector2(0, 1) if climb_key == "w" else Vector2.ZERO, climb_key == "space", 1.0 / 60.0)
+		for i: int in 40:
+			await get_tree().physics_frame
+			ira.move_with_input(Vector2.ZERO, false, 1.0 / 60.0)
+		check(not ira.is_hanging() and not ira.is_climbing(), "%s climbs up" % climb_key.to_upper())
+		check(ira.global_position.y > 2.25 and ira.global_position.z < -2.1, "...and she stands on top (y = %.2f)" % ira.global_position.y)
+		check(not _overlaps_anything(ira), "...not inside the block")
+		await _free(world)
+	var world2: Node3D = _new_world()
+	_add_block(world2, Vector3(10, 1, 20), Vector3(0, -0.5, 0))
+	_add_block(world2, Vector3(4, 4, 2), Vector3(0, 2, -3))  # 4 m: out of reach
+	var ira2: Ira = _add_ira(world2, Vector3(0, 0, -1.6))
+	await _settle()
+	ira2.move_with_input(Vector2(0, 1), true, 1.0 / 60.0)
+	var grabbed_high: bool = false
+	for i: int in 90:
+		await get_tree().physics_frame
+		ira2.move_with_input(Vector2(0, 1), false, 1.0 / 60.0)
+		grabbed_high = grabbed_high or ira2.is_hanging()
+	check(not grabbed_high and ira2.is_on_floor(), "a 4 m wall is out of reach: no grab")
+	var ira3_world: Node3D = world2
+	ira2.global_position = Vector3(0, 0, 5)
+	await _settle()
+	var normal: String = ira2.move_with_input(Vector2.ZERO, true, 1.0 / 60.0)
+	check(normal == "jump", "normal jump still works")
+	await _free(ira3_world)
+
+
+func _test_reachability() -> void:
+	print("- every task can be completed with the tools Ira has (reachability vs the level geometry)")
+	# Ira's room, after the opening: walk, jump, ledge grab, Tez-Keeda
+	var room: Node3D = ROOM_SCENE.instantiate() as Node3D
+	add_child(room)
+	await _settle()
+	room.call("skip_opening")
+	await _frames(3)
+	var reach: Reachability = Reachability.new(room, {"teleport": true})
+	reach.explore((room.get_node("Ira") as Ira).global_position)
+	check(reach.is_reached("Blanket"), "room: the bed can be reached")
+	check(reach.can_reach_point((room.get_node("Mirror") as Node3D).global_position + Vector3.UP * 1.0, 0.6), "room: the mirror wormhole can be reached")
+	room.queue_free()
+	await _settle()
+	# Patang Nagar: + long jump, Aayam Chakra (2D)
+	SaveGame.new_game()
+	var outdoor: Node3D = OUTDOOR_SCENE.instantiate() as Node3D
+	add_child(outdoor)
+	await _settle()
+	reach = Reachability.new(outdoor, {"teleport": true, "long": true, "flat": true})
+	reach.explore((outdoor.get_node("Ira") as Ira).global_position)
+	var missing: Array[String] = []
+	for yaad: Node in outdoor.get_node("Yaadein").get_children():
+		if not reach.can_reach_point((yaad as Node3D).global_position, 0.45):
+			missing.append(str(yaad.name))
+	check(missing.is_empty(), "Patang Nagar: every Yaad can be reached (missing: %s)" % ", ".join(missing))
+	check(reach.can_reach_point((outdoor.get_node("Yaadein/Yaad8") as Node3D).global_position, 0.45), "the Yaad on the tank by the chai stall can be reached")
+	check(reach.can_reach_point((outdoor.get_node("GehraKeeda") as Node3D).global_position, 0.8), "Patang Nagar: the Gehra-Keeda can be reached")
+	var no_tools: Reachability = Reachability.new(outdoor, {"grab": false})
+	no_tools.explore((outdoor.get_node("Ira") as Ira).global_position)
+	check(not no_tools.can_reach_point((outdoor.get_node("GehraKeeda") as Node3D).global_position, 0.8), "...but not by walking and jumping only (tools matter)")
+	# never inside a wall: Tez-Keeda from many spots in every direction
+	var ira: Ira = outdoor.get_node("Ira") as Ira
+	outdoor.call("skip_intro")
+	ira.set_physics_process(false)
+	var stuck: int = 0
+	var tried: int = 0
+	for k: int in 24:
+		ira.global_position = Vector3(-5.0 + (k % 6) * 2.0, 0.05, 6.0 - floori(k / 6.0) * 2.5)
+		if _overlaps_anything(ira):
+			continue  # this test spot is inside a crate: not a real start
+		tried += 1
+		ira.facing = Vector3(cos(k * 0.9), 0, sin(k * 0.9))
+		ira.teleport_cooldown_left = 0.0
+		ira.try_teleport()
+		if _overlaps_anything(ira):
+			stuck += 1
+	check(tried > 12 and stuck == 0, "Tez-Keeda never ends inside a wall (%d of %d did)" % [stuck, tried])
+	outdoor.queue_free()
+	await _settle()
+	# Chamak Nagar: + Poster Walk
+	SaveGame.new_game()
+	var chamak: Node3D = CHAMAK_SCENE.instantiate() as Node3D
+	add_child(chamak)
+	await _settle()
+	reach = Reachability.new(chamak, {"teleport": true, "long": true, "flat": true, "poster": true})
+	reach.explore((chamak.get_node("Ira") as Ira).global_position)
+	missing.clear()
+	for yaad: Node in chamak.get_node("Yaadein").get_children():
+		if not reach.can_reach_point((yaad as Node3D).global_position, 0.45):
+			missing.append(str(yaad.name))
+	check(missing.is_empty(), "Chamak Nagar: every Yaad can be reached (missing: %s)" % ", ".join(missing))
+	check(reach.can_reach_point((chamak.get_node("Champion") as Node3D).global_position, 2.6), "Chamak Nagar: Champion Ira can be reached")
+	check(reach.can_reach_point((chamak.get_node("NextWormhole") as Node3D).global_position, 0.8), "Chamak Nagar: the next wormhole can be reached")
+	if not missing.is_empty():
+		print("      reached: ", reach.summary())
+	chamak.queue_free()
+	await _settle()
+	SaveGame.new_game()
 
 
 func _test_flat_paper_2d() -> void:

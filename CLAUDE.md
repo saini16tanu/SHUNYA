@@ -62,6 +62,7 @@ godot --path .                                              # play
 godot --path . -e                                           # open the editor
 godot --headless --path . --quit-after 300                  # headless smoke run: must print no errors
 godot --headless --path . res://tests/test_runner.tscn      # tests; exit code = number of failures
+godot --headless --path . res://tests/test_runner.tscn -- --only=ledge,reach   # only tests whose name contains a part
 python3 tools/make_audio.py                                 # remake all sounds + music (then --import)
 python3 tools/make_voice_list.py                            # remake voice/README.md (all line_ids)
 ```
@@ -130,6 +131,11 @@ her on the tallest billboard) -> "Chapter 2 complete - Next: Dhaaga Basti" -> ti
   outside), mouse look (captured during play; ESC or any menu frees it) + arrow keys = camera
   (sensitivity, invert Y in Settings), WASD = walk, TAB diary, ESC pause, M or the speaker button = mute.
 - Jumps forgive: coyote time and jump buffer 0.12 s. Falling off = back to the last safe spot.
+- Ledge grab: jumping at a block whose top is 0.45..1.35 m above her feet, she hangs on the edge;
+  SPACE or W climbs, S lets go (2D too). Normal jump ~1.6 m high, with a grab ~2.9 m.
+- Every goal must be completable with the tools the player has right then: `tests/reachability.gd`
+  (`Reachability`) checks jump / long jump / grab / teleport / 2D / poster arcs against the level's
+  box colliders. Add every new collectible or goal to `_test_reachability`.
 - 2D is "flat paper": blocks from `DimensionSystem.FLAT_FRONT` in front of Ira's plane to
   `FLAT_BEHIND` behind it are solid for her (and that is all the 2D camera shows).
 

@@ -84,9 +84,9 @@ size = Vector3(2, 1.5, 2)
 paper_color = Color(0.85, 0.73, 0.54, 1)
 
 [node name="TowerHigh" type="StaticBody3D" parent="."]
-position = Vector3(3.5, 1.4, -14.5)
+position = Vector3(3.5, 1.25, -14.5)
 script = ExtResource("2_block")
-size = Vector3(2, 2.8, 2)
+size = Vector3(2, 2.5, 2)
 paper_color = Color(0.85, 0.73, 0.54, 1)
 
 [node name="AayamTutorial" type="Node3D" parent="."]
@@ -130,7 +130,7 @@ position = Vector3(-1.5, 0.8, -11.6)
 position = Vector3(3.5, 2.3, -11)
 
 [node name="Yaad8" parent="Yaadein" instance=ExtResource("6_yaad")]
-position = Vector3(3.5, 3.6, -14.5)
+position = Vector3(3.5, 3.3, -14.5)
 
 [node name="Vismriti" type="Node3D" parent="."]
 
